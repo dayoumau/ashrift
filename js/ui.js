@@ -465,6 +465,7 @@ const UI = {
     const box = $('endrep'); box.dataset.tab = 'ov'; delete box.dataset.dh; delete box.dataset.tf; delete box.dataset.gm;
     if (G.report) REP.render(box, G.report); else box.innerHTML = '';
     SFX.play(win ? 'victory' : 'defeat'); if (G.report && G.report.mvp === G.report.me) setTimeout(() => SFX.play('mvp'), 1100);
+    if (res && typeof RANKED !== 'undefined' && RANKED.rankUp) setTimeout(() => { if (!$('end').hidden) RANKED.rankUp(res); }, 1300);   // a new rank gets its own scene over this window
   },
   // the match is over: career figures and the ranked result are written once, at the moment the crystal falls (a match driven by a test bot is not counted)
   record() {

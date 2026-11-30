@@ -37,20 +37,18 @@ const SOR_LOOK = [
   { bulk: 1.16, h: 1.06, scale: 1.24, c1: 0x3a1418, c2: 0x2a1016, c3: 0x180a0c, skin: 0x4a1a20, hands: 0x2a1016, cuff: 0x2a1016, metal: 0x5c2026, glow: SOR.d, head: 'soren', chest: 'acolyte', legs: 'greaves', sh: 'soren', weapon: 'soulscythe', wc: 'reap', form: 1 },
   { bulk: 0.92, h: 1.05, scale: 1.08, c1: 0x151824, c2: 0x10121c, c3: 0x0a0c14, skin: 0xb9c2d4, hands: 0x10121c, cuff: 0x1a1e2e, metal: 0x4a5a78, glow: SOR.s, head: 'soren', chest: 'acolyte', legs: 'boots', sh: 'soren', weapon: 'soulscythe', wc: 'reap', cape: 0x121522, form: 2 }
 ];
-const SOR_GAIN = 26, SOR_DRIP = 0.11, SOR_WAIT = 90;   // essence for dealing a hero's whole health; essence per second to each side; how long the other form stays closed
+const SOR_GAIN = 26, SOR_DRIP = 0.11, SOR_CAP = 70;   // essence for dealing a hero's whole health; essence per second to each side; how much each side needs — the two measures fill and open on their own
 const sorF = h => h.sorForm || 0;
 function sorTint(h, on) { h.rig.mats[0].color.setHex(on ? 0x3c3856 : 0xffffff); }   // walking as a shadow: the body goes dark, only the glowing parts stay lit
 
 /* ----- the two hungers ----- */
 function sorGain(h, kind, amt) {
-  if (h.sorForm || h.sorChanging) return; const E = h.sorE; E[kind] += amt;
-  if (!h.sorReady && E[0] + E[1] >= 100) {
-    h.sorReady = E[0] >= E[1] ? 1 : 2; h.sorReadyT = G.time; const col = SOR_COL[h.sorReady];
-    if (FX.near(h.x, h.z, 55)) { FX.ring(h.x, h.z, { r0: 0.4, r1: 3.4, color: col, life: 0.6, tex: 'ringThin' }); FX.pillar(h.x, h.z, { r: 0.7, h: 8, color: col, life: 0.6, op: 0.5 }); FX.text(h.x, h.height + 1.2, h.z, SOR_NAME[h.sorReady] + ' рвётся наружу', SOR_CSS[h.sorReady], 15); }
-    if (h.isPlayer && !h.ai) SFX.play('level');
-  }
+  if (h.sorForm || h.sorChanging) return; const E = h.sorE; if (E[kind] >= SOR_CAP) return; E[kind] = Math.min(SOR_CAP, E[kind] + amt); if (E[kind] < SOR_CAP) return;
+  const f = kind + 1, col = SOR_COL[f]; if (!h.sorFirst) { h.sorFirst = f; h.sorReadyT = G.time; }   // this side is full: its form is open from now on, whatever the other one has gathered
+  if (FX.near(h.x, h.z, 55)) { FX.ring(h.x, h.z, { r0: 0.4, r1: 3.4, color: col, life: 0.6, tex: 'ringThin' }); FX.pillar(h.x, h.z, { r: 0.7, h: 8, color: col, life: 0.6, op: 0.5 }); FX.text(h.x, h.height + 1.2, h.z, SOR_NAME[f] + (f === 1 ? ' рвётся наружу' : ' готова'), SOR_CSS[f], 15); }
+  if (h.isPlayer && !h.ai) SFX.play('level');
 }
-function sorCan(h, f) { return !!h.sorReady && !h.sorForm && (f === h.sorReady || G.time >= h.sorReadyT + SOR_WAIT); }
+function sorCan(h, f) { return !h.sorForm && h.sorE[f - 1] >= SOR_CAP; }
 // the change: a second of standing still while one of the two takes the body, then a new rig, a new kit and a new innate for the rest of the match
 function sorTransform(h, f) {
   if (!h.alive || h.sorChanging || h.sorIn || h.sorStep || h.dash || h.stunned || !sorCan(h, f)) return false;
@@ -98,17 +96,17 @@ function sorPanel() {
     <button type="button" id="sor-b2" style="${btn}"><img alt="" width="24" height="24" style="border-radius:4px">Тень</button></div><div id="sor-t"></div>`;
   $('hud').appendChild(el);
   el.querySelector('#sor-b1 img').src = iconURL('sorf1', SOR.d); el.querySelector('#sor-b2 img').src = iconURL('sorf2', SOR.s);
-  for (const f of [1, 2]) $('sor-b' + f).onclick = e => { e.stopPropagation(); const P = G.player; if (!P || P.def.id !== 'soren' || G.paused) return; if (!sorTransform(P, f)) { SFX.play('deny'); UI.msg(sorCan(P, f) ? 'Сейчас нельзя: остановитесь и закончите умение' : (P.sorReady ? 'Эта форма откроется позже' : 'Мера ещё не полна')); } };
+  for (const f of [1, 2]) $('sor-b' + f).onclick = e => { e.stopPropagation(); const P = G.player; if (!P || P.def.id !== 'soren' || G.paused) return; if (!sorTransform(P, f)) { SFX.play('deny'); UI.msg(sorCan(P, f) ? 'Сейчас нельзя: остановитесь и закончите умение' : 'Эта мера ещё не полна'); } };
   return el;
 }
 function sorHudUpd(h, force) {
   if (typeof UI === 'undefined' || G.player !== h || h.ai) return; if (!force && G.time < (h.sorHudT || 0)) return; h.sorHudT = G.time + 0.2;
-  const el = sorPanel(), E = h.sorE, tot = Math.max(100, E[0] + E[1]);
+  const el = sorPanel(), E = h.sorE;
   if (h.sorForm) { el.hidden = true; return; } el.hidden = false;
-  $('sor-r').style.width = (E[0] / tot * 100).toFixed(1) + '%'; $('sor-s').style.width = (E[1] / tot * 100).toFixed(1) + '%';
-  for (const f of [1, 2]) { const b = $('sor-b' + f), ok = sorCan(h, f), c = SOR_CSS[f]; b.style.color = ok ? c : '#7a8294'; b.style.borderColor = ok ? c : '#2a2e3c'; b.style.boxShadow = ok ? '0 0 ' + (9 + Math.sin(G.time * 6) * 4).toFixed(0) + 'px ' + c : 'none'; b.style.opacity = ok || !h.sorReady ? 1 : 0.6; }
-  const left = h.sorReady ? Math.ceil(h.sorReadyT + SOR_WAIT - G.time) : 0;
-  $('sor-t').textContent = h.sorChanging ? '' : (!h.sorReady ? 'Раны бойцам ближнего боя кормят Харрака, раны стрелкам и магам — Тень' : (left > 0 ? 'Выберите форму. ' + SOR_NAME[3 - h.sorReady] + ' откроется через ' + left + ' сек' : 'Выберите форму: открыты обе'));
+  $('sor-r').style.width = (E[0] / SOR_CAP * 50).toFixed(1) + '%'; $('sor-s').style.width = (E[1] / SOR_CAP * 50).toFixed(1) + '%';   // each measure has its own half of the bar
+  for (const f of [1, 2]) { const b = $('sor-b' + f), ok = sorCan(h, f), c = SOR_CSS[f]; b.style.color = ok ? c : '#7a8294'; b.style.borderColor = ok ? c : '#2a2e3c'; b.style.boxShadow = ok ? '0 0 ' + (9 + Math.sin(G.time * 6) * 4).toFixed(0) + 'px ' + c : 'none'; }
+  const c1 = sorCan(h, 1), c2 = sorCan(h, 2);
+  $('sor-t').textContent = h.sorChanging ? '' : (c1 && c2 ? 'Выберите форму: открыты обе' : (c1 || c2 ? 'Форма «' + SOR_NAME[c1 ? 1 : 2] + '» открыта. «' + SOR_NAME[c1 ? 2 : 1] + '» откроется, когда наберётся её мера: ' + Math.floor(E[c1 ? 1 : 0] / SOR_CAP * 100) + '%' : 'Раны бойцам ближнего боя кормят Харрака, раны стрелкам и магам — Тень'));
 }
 function sorHudIcons(h) {
   if (typeof UI === 'undefined' || !$('abs') || G.player !== h) return; const D = h.def, col = SOR_COL[sorF(h)];
@@ -339,7 +337,7 @@ function sorKit(f) {
 }
 const SOR_KITS = [sorKit(0), sorKit(1), sorKit(2)];
 const SOR_INN = [
-  { name: 'Два голода', icon: 'sorinn', desc: 'В Сорене двое: Харрак — тварь из косы — и его собственная тень. Раны, которые он наносит героям ближнего боя, кормят Харрака; раны стрелкам и магам кормят Тень (понемногу растут обе меры и сами). Когда меры вместе заполнят шкалу, та сторона, что набрала больше, готова забрать тело: над панелью умений появятся кнопки. Вторая форма откроется через 1.5 мин. Выбор — на весь матч.<br><b>Харрак:</b> умения лечат его на 27% урона, нанесённого героям.<br><b>Тень:</b> первые 3 сек боя с героями весь его урон по ним усилен магическим (от 14% до 45% с уровнем); 8 сек вне боя — и удар готов снова.', count: h => h.sorReady ? '!' : Math.floor(Math.min(99, h.sorE[0] + h.sorE[1])) + '%' },
+  { name: 'Два голода', icon: 'sorinn', desc: 'В Сорене двое: Харрак — тварь из косы — и его собственная тень. Раны, которые он наносит героям ближнего боя, кормят Харрака; раны стрелкам и магам кормят Тень (понемногу растут обе меры и сами). У каждой стороны своя мера: как только она полна, эта форма открыта — над панелью умений загорается её кнопка. Вторая откроется, когда наберётся её собственная мера, сколько бы ни прошло времени. Выбор — на весь матч.<br><b>Харрак:</b> умения лечат его на 27% урона, нанесённого героям.<br><b>Тень:</b> первые 3 сек боя с героями весь его урон по ним усилен магическим (от 14% до 45% с уровнем); 8 сек вне боя — и удар готов снова.', count: h => sorCan(h, 1) || sorCan(h, 2) ? '!' : Math.floor(Math.max(h.sorE[0], h.sorE[1]) / SOR_CAP * 100) + '%' },
   { name: 'Харрак', icon: 'sorf1', desc: 'Коса победила. Умения Харрака лечат его на 27% урона, который они наносят вражеским героям. «Жатва» бьёт от здоровья цели, «Длинная рука» подбрасывает, «Вселение» пожирает жертву и лечит.', count: () => '' },
   { name: 'Удар из тени', icon: 'sorf2', desc: 'Сорен победил. Первые 3 сек боя с вражескими героями весь его урон по ним усилен магическим: от 14% на первом уровне до 45% на пятнадцатом. Удар готов снова после 8 сек без боя с героями — или сразу после «Вселения».', count: h => G.time < h.sorEdgeT ? (h.sorEdgeT - G.time).toFixed(1) : (h.sorEdgeCd ? '' : '★') }
 ];
@@ -516,7 +514,7 @@ HEROES.push(
     lore: 'Сорена растили в ордене Ночной Жатвы и послали в руины Разлома за древней косой. Коса оказалась живой: в ней спал Харрак — тварь, пережившая всех своих хозяев. С тех пор они делят одно тело и спорят, чьё оно. Каждая рана врагу — голос в этом споре: кровь тех, кто дерётся вплотную, кормит Харрака, кровь стрелков и магов — тень самого Сорена. Кто наберёт больше, тот и останется.',
     look: SOR_LOOK[0], stats: ST(620, 90, 300, 32, 62, 3.6, 26, 2.9, 0.78, 9.1, 3.0),
     innate: SOR_INN[0], kits: SOR_KITS,
-    init(h) { const B = h.def; h.def = Object.create(B); h.def.abilities = SOR_KITS[0].slice(); h.sorForm = 0; h.sorE = [0, 0]; h.sorReady = 0; h.sorReadyT = 0; h.sorHeroT = -99; h.sorEdgeT = 0; h.sorEdgeCd = 0; sorHudHook(); },
+    init(h) { const B = h.def; h.def = Object.create(B); h.def.abilities = SOR_KITS[0].slice(); h.sorForm = 0; h.sorE = [0, 0]; h.sorFirst = 0; h.sorReadyT = 0; h.sorHeroT = -99; h.sorEdgeT = 0; h.sorEdgeCd = 0; sorHudHook(); },
     onDeath(h) { h.sorChanging = false; if (h.sorStep) sorStepOff(h); if (h.sorIn) sorLeave(h, h.x, h.z, false); if (h.sorSpinT) { h.spinning = false; h.sorSpinT = 0; } },
     onHurt(h, src) { if (src && src.kind === 'hero') h.sorHeroT = G.time; },
     onDeal(h, t, d, o) {
@@ -537,8 +535,8 @@ HEROES.push(
     tick(h, dt) {
       if (h.sorSpinT && G.time > h.sorSpinT) { h.spinning = false; h.sorSpinT = 0; }
       if (!h.sorForm) {
-        if (!h.sorReady) { sorGain(h, 0, SOR_DRIP * dt); sorGain(h, 1, SOR_DRIP * dt); }
-        else if (h.ai && !h.sorChanging && (G.time > h.sorReadyT + 8 || !G.heroes.some(o => o.alive && o.team !== h.team && udist(h, o) < 11))) sorTransform(h, h.sorReady);
+        sorGain(h, 0, SOR_DRIP * dt); sorGain(h, 1, SOR_DRIP * dt);
+        if (h.sorFirst && h.ai && !h.sorChanging && (G.time > h.sorReadyT + 8 || !G.heroes.some(o => o.alive && o.team !== h.team && udist(h, o) < 11))) sorTransform(h, h.sorFirst);
         sorHudUpd(h);
       } else if (h.sorForm === 2 && h.sorEdgeCd && G.time > h.sorEdgeT && G.time - h.sorHeroT > 8) h.sorEdgeCd = 0;
       const S = h.sorStep;

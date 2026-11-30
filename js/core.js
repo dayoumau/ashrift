@@ -327,6 +327,11 @@ const SFX = {
       // Kai (the bureau game's own sounds, number for number): the rush of a dash or of the Flow opening, the thump of the Pulse, the Breach let go,
       // a beam hit, the blast at the end of the Breach, a flick of the beam for a basic attack. The running hum of the beam is a live voice in roster22.js
       case 'kdash': N('bandpass', 600, 4200, 0.22, 0.2, 0, 0.8); break;
+      // a new rank: the build-up, the old badge bursting, the fanfare (a short one for a division, a full one for a league)
+      case 'rkcharge': T('sawtooth', 70, 300, 1.2, 0.09); T('sine', 140, 600, 1.2, 0.07); N('bandpass', 400, 5000, 1.2, 0.1, 0, 1.5); break;
+      case 'rkbreak': N('highpass', 5000, 1200, 0.25, 0.35, 0, 0.7); T('sine', 120, 30, 0.6, 0.6); N('bandpass', 2400, 200, 0.5, 0.35, 0.02, 0.6); break;
+      case 'rkfan': T('sine', 90, 34, 0.5, 0.5); [392, 523, 659, 784].forEach((f, i) => { T('triangle', f, f, 0.5, 0.15, i * 0.09); T('sine', f * 2, f * 2, 0.4, 0.05, i * 0.09); }); T('triangle', 1047, 1047, 0.9, 0.16, 0.36); break;
+      case 'rkfan2': T('sine', 80, 28, 0.8, 0.6); N('bandpass', 1800, 150, 0.6, 0.3, 0, 0.5); [262, 392, 523, 659, 784, 1047].forEach((f, i) => { T('triangle', f, f, 0.6, 0.15, i * 0.1); T('sawtooth', f / 2, f / 2, 0.5, 0.04, i * 0.1); }); [523, 659, 784, 1047, 1319].forEach(f => { T('triangle', f, f, 1.6, 0.09, 0.62); T('sine', f * 2, f * 2, 1.4, 0.03, 0.62); }); break;
       // Soren: the scythe coming round after a rush (a rising rush of air, the ring of the blade, a low body under it)
       case 'sorreap': N('bandpass', 500, 3600, 0.14, 0.26, 0, 1.2); N('highpass', 7000, 2600, 0.1, 0.26, 0.1, 0.8); T('triangle', 1500, 1420, 0.3, 0.05, 0.1); T('sine', 130, 50, 0.16, 0.28, 0.08); break;
       // the long reach: the ground torn open along a line

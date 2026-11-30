@@ -100,11 +100,11 @@ const RANKED = {
       <div class="dhead2">${team(0, 'ВАША КОМАНДА')}<div class="dmid"><div id="dphase"></div><div id="dtimer" class="num"></div><div id="dhint"></div></div>${team(1, 'СОПЕРНИКИ')}</div>
       <div id="dstage"><div class="chips" id="drolef" style="margin-bottom:10px">${roles.map(([id, nm], i) => `<button type="button" id="df-${id}"${i ? '' : ' class="on"'}>${nm}</button>`).join('')}</div>
         <div class="dgrid" id="dgrid">${HEROES.map(h => `<button type="button" class="dtile" id="dt-${h.id}"><img src="${UI.portraits[h.id] || ''}" alt=""><i>${h.roleName}</i><b>${h.name}</b></button>`).join('')}</div></div>
-      <div class="dfoot"><div id="dsel"></div><button class="btn pri" id="dconfirm" type="button"></button></div>`;
+      <div class="dfoot"><div id="dsel"></div><button class="btn" id="dauto" type="button" hidden title="Игра сама доведёт драфт до конца: забанит сильных героев, которых не хватает соперникам, и доберёт вам полный состав — героя в центр, стрелка, танка или бойца и две поддержки. За кого играть, вы выберете после.">ЗАПОЛНИТЬ ОСТАЛЬНОЕ</button><button class="btn pri" id="dconfirm" type="button"></button></div>`;
     $('dleave').onclick = () => { SFX.play('ui'); this.close(); };
     for (const [id] of roles) $('df-' + id).onclick = () => { this.d.filter = id; for (const q of roles) $('df-' + q[0]).classList.toggle('on', q[0] === id); SFX.play('ui'); this.render(); };
     for (const h of HEROES) { const b = $('dt-' + h.id); b.onclick = () => { if (this.d.stage !== 'draft' || this.state(h.id)) return; this.d.sel = h.id; SFX.play('ui'); this.render(); }; b.ondblclick = () => { if (this.d.stage === 'draft' && this.turn(this.d.step).team === 0) this.act(h.id); }; }
-    $('dconfirm').onclick = () => this.confirm();
+    $('dconfirm').onclick = () => this.confirm(); $('dauto').onclick = () => this.autoFill();
     clearInterval(this.iv); this.iv = setInterval(() => this.tick(0.2), 200); $('draft').scrollTop = 0; this.render();
   },
   confirm() { const d = this.d; if (!d) return; if (d.stage === 'assign') { this.start(); return; } if (d.sel && this.turn(d.step).team === 0) this.act(d.sel); },
@@ -118,9 +118,24 @@ const RANKED = {
   // one step of the draft: the side whose turn it is bans or takes `id`
   act(id) {
     const d = this.d; if (!d || d.stage !== 'draft' || !id || this.state(id)) return false; const cur = this.turn(d.step);
-    (cur.act === 'ban' ? d.bans : d.picks)[cur.team].push(id); d.step++; if (d.sel && this.state(d.sel)) d.sel = null; d.timer = DR_TIME; d.botT = 1.1 + Math.random() * 1.3; SFX.play(cur.act === 'ban' ? 'deny' : 'buy');
+    (cur.act === 'ban' ? d.bans : d.picks)[cur.team].push(id); d.step++; if (d.sel && this.state(d.sel)) d.sel = null; d.timer = DR_TIME; d.botT = 1.1 + Math.random() * 1.3; if (!d.auto) SFX.play(cur.act === 'ban' ? 'deny' : 'buy');
     if (d.step >= 20) { this.toAssign(); return true; }
+    if (d.auto) return true;   // the rest of the draft is being filled in one go: no sounds, one redraw at the end
     if (this.turn(d.step).team === 0) SFX.play('cue'); this.render(); return true;
+  },
+  // «fill the rest»: once the player has made his first pick, the game finishes the draft for both sides at once.
+  // His bans go the way a bot's would (a strong hero of a kind the other side still lacks); his picks complete the line-up
+  autoFill() {
+    const d = this.d; if (!d || d.stage !== 'draft' || d.picks[0].length < 1) return; d.auto = true; SFX.play('buy'); let guard = 0;
+    while (this.d === d && d.stage === 'draft' && guard++ < 40) { const cur = this.turn(d.step), id = cur.act === 'ban' ? this.botBan(cur.team) : (cur.team === 0 ? this.fillPick() : this.botPick(1)); if (!this.act(id)) break; }
+    if (this.d === d && d.stage === 'draft') { d.auto = false; this.render(); }   // could not finish (should not happen): hand the draft back
+  },
+  // a pick for the player's own side: whatever the line-up still lacks — supports first, they are the scarcest — and the strongest hero of that kind, with very little left to chance; his favourites win ties
+  fillPick() {
+    const A = HEROES.filter(h => !this.state(h.id)); if (!A.length) return null; const fav = PROFILE.fav || [], need = this.needs(0);
+    const top = l => l.map(h => [this.power(h) + (fav.includes(h.id) ? 0.6 : 0) + Math.random() * 1.2, h]).sort((a, b) => b[0] - a[0])[0][1].id;
+    for (const k of ['sup', 'front', 'marks', 'mid']) if (need.includes(k)) { const c = A.filter(h => DR_NEED[k].includes(h.role)); if (c.length) return top(c); }
+    return top(A);
   },
   // what team t still lacks for a full line-up (a centre hero, a marksman, a frontliner, two supports)
   needs(t) {
@@ -165,6 +180,7 @@ const RANKED = {
         $(box + t).innerHTML = h;
       }
     }
+    const au = $('dauto'); if (au) au.hidden = !(draft && d.picks[0].length >= 1);   // offered from the player's first pick on
     if (!draft) return;
     const mine = cur.team === 0, ban = cur.act === 'ban', need = this.needs(0);
     $('dphase').innerHTML = `<small>круг ${Math.floor(d.step / 4) + 1} из 5</small>${ban ? 'БАН' : 'ВЫБОР'} · <span class="t${cur.team}">${mine ? 'ваш ход' : 'соперник'}</span>`;
