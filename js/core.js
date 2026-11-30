@@ -327,6 +327,22 @@ const SFX = {
       // Kai (the bureau game's own sounds, number for number): the rush of a dash or of the Flow opening, the thump of the Pulse, the Breach let go,
       // a beam hit, the blast at the end of the Breach, a flick of the beam for a basic attack. The running hum of the beam is a live voice in roster22.js
       case 'kdash': N('bandpass', 600, 4200, 0.22, 0.2, 0, 0.8); break;
+      // Daigo: steel shutters slamming together
+      case 'dgshut': T('sine', 110, 50, 0.25, 0.5); N('bandpass', 2600, 900, 0.18, 0.35, 0, 3); T('square', 420, 380, 0.12, 0.06, 0.01); N('lowpass', 700, 150, 0.3, 0.3, 0.02, 0.7); break;
+      // a handful of steel balls leaving the hand
+      case 'dgballs': for (let i = 0; i < 7; i++) T('sine', 2600 + i * 150, 2300, 0.04, 0.07, i * 0.022); N('highpass', 6000, 3000, 0.2, 0.12); break;
+      // a reel of the slot machine stopping
+      case 'dgreel': T('square', 1800, 1200, 0.03, 0.08); T('sine', 500, 300, 0.05, 0.12); break;
+      // an ordinary result: two notes
+      case 'dgdud': T('triangle', 660, 660, 0.12, 0.1); T('triangle', 880, 880, 0.18, 0.1, 0.08); T('sine', 1760, 1760, 0.2, 0.04, 0.08); break;
+      // the jackpot: bells running up twice over a deep hit
+      case 'dgjack': [784, 988, 1175, 1568, 1175, 1568, 1976, 2349].forEach((f, i) => { T('triangle', f, f, 0.25, 0.14, i * 0.09); T('sine', f * 2, f * 2, 0.2, 0.05, i * 0.09); }); T('sine', 90, 30, 0.6, 0.5); [1568, 1976, 2349].forEach(f => T('triangle', f, f, 1.0, 0.07, 0.75)); break;
+      // Hayate: a whirlwind let loose
+      case 'hytorn': N('bandpass', 300, 1800, 0.8, 0.3, 0, 0.9); N('bandpass', 1500, 400, 0.7, 0.2, 0.1, 0.8); T('sine', 300, 700, 0.6, 0.05); break;
+      // the wall of wind rising
+      case 'hywall': N('bandpass', 500, 2400, 0.5, 0.26, 0, 1); T('sine', 240, 520, 0.4, 0.07); N('highpass', 5000, 2000, 0.3, 0.1, 0.05); break;
+      // the last breath: six cuts in under a second, then the one that ends it
+      case 'hylast': for (let i = 0; i < 6; i++) { N('highpass', 8000, 3000, 0.06, 0.22, i * 0.13, 0.7); T('sine', 3800, 3700, 0.2, 0.03, i * 0.13); } T('sine', 100, 30, 0.6, 0.5, 0.86); N('bandpass', 2400, 200, 0.4, 0.35, 0.86, 0.6); break;
       // a new rank: the build-up, the old badge bursting, the fanfare (a short one for a division, a full one for a league)
       case 'rkcharge': T('sawtooth', 70, 300, 1.2, 0.09); T('sine', 140, 600, 1.2, 0.07); N('bandpass', 400, 5000, 1.2, 0.1, 0, 1.5); break;
       case 'rkbreak': N('highpass', 5000, 1200, 0.25, 0.35, 0, 0.7); T('sine', 120, 30, 0.6, 0.6); N('bandpass', 2400, 200, 0.5, 0.35, 0.02, 0.6); break;

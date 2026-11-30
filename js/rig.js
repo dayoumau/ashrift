@@ -965,6 +965,36 @@ const HEADS = {
     for (const [x, h, rz] of [[-0.19, 0.3, 0.3], [-0.12, 0.36, 0.18], [-0.05, 0.26, 0.05], [0.03, 0.17, -0.12]]) k.c(0.066, h, 4, hair, x, 0.25 - h * 0.3, 0.212, Math.PI - 0.1, 0, rz);
     for (const [x, rx, rz] of [[-0.12, -0.9, 0.25], [0.0, -1.0, 0], [0.12, -0.9, -0.25]]) k.c(0.08, 0.26, 4, hair, x, 0.27, -0.1, rx, 0, rz);
   },
+  gambler(k, C) { // a gambler who never folds: bleached hair shaved dark at the sides and combed up into a tall quiff, heavy dark brows drawn down, narrowed eyes,
+    // a wide grin with one gold tooth, a plaster on the cheek, a gold ring in the ear
+    const hair = C.hair || 0xf0e2a0, root = 0x3a2c1c, wh = 0xf2eee8, iris = 0x4a3a2a, gold = 0xf2c84a, lip = 0x3a1818;
+    k.b(0.42, 0.47, 0.4, C.skin, 0, -0.01, 0);
+    for (const sd of [-1, 1]) k.b(0.11, 0.036, 0.03, wh, sd * 0.093, 0.028, 0.203).b(0.05, 0.036, 0.03, iris, sd * 0.088, 0.027, 0.211).b(0.02, 0.026, 0.02, 0x0c0a08, sd * 0.088, 0.027, 0.219)
+      .b(0.14, 0.032, 0.04, root, sd * 0.095, 0.072, 0.214, 0, 0, sd * 0.22).b(0.05, 0.22, 0.3, root, sd * 0.224, 0.1, -0.03).b(0.03, 0.02, 0.02, lip, sd * 0.115, -0.122, 0.2, 0, 0, -sd * 0.5);
+    k.b(0.035, 0.06, 0.04, C.skin, 0, -0.04, 0.206).b(0.2, 0.052, 0.02, lip, 0, -0.14, 0.2).b(0.18, 0.03, 0.02, wh, 0, -0.132, 0.204).b(0.03, 0.03, 0.02, gold, 0.045, -0.132, 0.206)
+      .b(0.085, 0.035, 0.012, 0xe8dcc4, -0.13, -0.05, 0.203, 0, 0, 0.3)
+      .t(0.44, 0.42, 0.47, 0.45, 0.1, root, 0, 0.21, -0.01).b(0.46, 0.34, 0.14, root, 0, 0.08, -0.2)
+      .b(0.4, 0.1, 0.4, hair, 0, 0.28, 0.0).b(0.36, 0.14, 0.3, hair, 0, 0.34, 0.1, -0.35).b(0.3, 0.12, 0.2, hair, 0, 0.36, 0.22, -0.9).b(0.34, 0.07, 0.2, hair, 0, 0.3, -0.14, 0.4)
+      .y(0.2, 0.22, 0.08, 7, C.skin, 0, -0.27, 0).y(0.035, 0.035, 0.012, 8, gold, 0.235, -0.1, 0.02, 0, 0, HPI);
+    for (const [x, rz] of [[-0.12, 0.3], [0, 0], [0.12, -0.3]]) k.c(0.07, 0.2, 4, hair, x, 0.36, -0.1, -0.9, 0, rz);
+  },
+  hayate(k, C) { // a drifter: shaggy dark hair to the jaw with a short tail tied high, tired grey-blue eyes, a strip of plaster across the bridge of the nose, stubble,
+    // a stalk of grass in the corner of the mouth, a long scarf round the neck whose ends blow back
+    const hair = C.hair || 0x2a2420, hs = 0x3c342c, wh = 0xf0ece6, iris = 0x6a8aa0, stub = new THREE.Color(C.skin).multiplyScalar(0.8).getHex(), sc = C.lin || 0x2a8a80;
+    k.b(0.42, 0.46, 0.4, C.skin, 0, -0.01, 0);
+    for (const sd of [-1, 1]) k.b(0.11, 0.036, 0.03, wh, sd * 0.093, 0.026, 0.203).b(0.05, 0.036, 0.03, iris, sd * 0.09, 0.025, 0.211).b(0.02, 0.026, 0.02, 0x0e1014, sd * 0.09, 0.025, 0.219)
+      .b(0.13, 0.02, 0.035, 0x1a1614, sd * 0.093, 0.05, 0.214, 0, 0, -sd * 0.06).b(0.12, 0.02, 0.03, hair, sd * 0.095, 0.088, 0.212, 0, 0, sd * 0.1)
+      .b(0.07, 0.4, 0.32, hair, sd * 0.225, -0.02, -0.03).b(0.02, 0.14, 0.28, stub, sd * 0.212, -0.16, 0.03);
+    k.b(0.03, 0.055, 0.04, C.skin, 0, -0.04, 0.206).b(0.17, 0.036, 0.015, 0xe8e0cc, 0, 0.0, 0.211)
+      .b(0.07, 0.012, 0.02, 0x6a4a44, -0.01, -0.14, 0.2).b(0.36, 0.1, 0.02, stub, 0, -0.2, 0.198)
+      .b(0.012, 0.012, 0.3, 0x9ab84a, 0.08, -0.15, 0.33, 0.2, 0.4, 0).b(0.03, 0.02, 0.06, 0xc8d86a, 0.14, -0.12, 0.47, 0.2, 0.4, 0)
+      .t(0.46, 0.44, 0.49, 0.47, 0.13, hair, 0, 0.22, -0.01).b(0.48, 0.42, 0.15, hair, 0, 0.02, -0.2)
+      .y(0.06, 0.07, 0.08, 6, sc, 0, 0.32, -0.16).t(0.14, 0.12, 0.08, 0.06, 0.34, hs, 0, 0.3, -0.34, -1.1)
+      .y(0.19, 0.21, 0.08, 7, C.skin, 0, -0.27, 0).y(0.29, 0.34, 0.16, 8, sc, 0, -0.32, 0)
+      .t(0.16, 0.03, 0.1, 0.03, 0.6, sc, -0.1, -0.4, -0.5, -1.0, 0, 0.15).t(0.14, 0.03, 0.06, 0.03, 0.5, sc, 0.08, -0.34, -0.46, -1.2, 0, -0.1);
+    for (const [x, h, rz] of [[-0.19, 0.22, 0.35], [-0.11, 0.3, 0.2], [-0.03, 0.2, 0.05], [0.05, 0.28, -0.1], [0.12, 0.2, -0.22], [0.19, 0.26, -0.36]]) k.c(0.064, h, 4, hair, x, 0.25 - h * 0.3, 0.212, Math.PI - 0.1, 0, rz);
+    for (const [x, rx, rz] of [[-0.13, -0.5, 0.5], [0.03, -0.75, 0.05], [0.15, -0.5, -0.5]]) k.c(0.075, 0.22, 4, hair, x, 0.29, -0.06, rx, 0, rz);
+  },
   sigure(k, C) { // a swordsman who came back from the other side: dark indigo hair in a high tail tied with a red cord, a headband of the same cord, one calm grey eye;
     // the left half of the face is under a cracked white death mask — a slit of an eye burning red in it, crimson cracks, the corner of a painted mouth turned down
     const hair = C.hair || 0x1a1c34, hs = 0x2c305a, wh = 0xf2eee8, mask = 0xeeeae0, red = { g: 0xff2a3a }, cord = 0xb0202c, iris = 0x7a8aa6;
@@ -1358,6 +1388,29 @@ function buildHero(L, teamColor) {
         .b(0.1, 0.26, 0.015, tal, 0.2 * b, 0.04, 0.3 * b, 0, 0, 0.06).b(0.014, 0.17, 0.018, red, 0.2 * b, 0.05, 0.309 * b, 0, 0, 0.06).b(0.05, 0.014, 0.018, red, 0.2 * b, 0.1, 0.309 * b, 0, 0, 0.06)
         .b(0.1, 0.22, 0.015, tal, 0.33 * b, 0.05, 0.27 * b, 0, 0.5, -0.1).b(0.014, 0.14, 0.018, red, 0.334 * b, 0.06, 0.279 * b, 0, 0.5, -0.1);
       break; }
+    // a gambler's bomber: a black jacket with a bright ribbed collar, hem and lining, worn open over a bare chest; a gold chain with a white die on it,
+    // three glowing sevens across the back
+    case 'bomber': { const lin = L.lin || 0xff4fb0, gold = 0xf2c84a, shade = new THREE.Color(skin).multiplyScalar(0.8).getHex();
+      kb.b(0.36 * b, 0.86, 0.05, skin, 0, 0.62, 0.236 * b)
+        .b(0.3 * b, 0.02, 0.055, shade, 0, 0.8, 0.238 * b).b(0.02, 0.34, 0.055, shade, 0, 0.5, 0.238 * b).b(0.24 * b, 0.02, 0.055, shade, 0, 0.56, 0.238 * b).b(0.24 * b, 0.02, 0.055, shade, 0, 0.44, 0.238 * b)
+        .b(0.2 * b, 0.8, 0.06, c1, -0.26 * b, 0.62, 0.245 * b).b(0.2 * b, 0.8, 0.06, c1, 0.26 * b, 0.62, 0.245 * b).b(0.05, 0.8, 0.065, lin, -0.165 * b, 0.62, 0.25 * b).b(0.05, 0.8, 0.065, lin, 0.165 * b, 0.62, 0.25 * b)
+        .b(0.06, 0.66, 0.52 * b, c1, -0.31 * b, 0.66, 0).b(0.06, 0.66, 0.52 * b, c1, 0.31 * b, 0.66, 0).b(0.6 * b, 0.7, 0.06, c1, 0, 0.66, -0.245 * b)
+        .y(0.3 * b, 0.36 * b, 0.1, 8, lin, 0, 1.06, -0.02).b(0.78 * b, 0.1, 0.53 * b, lin, 0, 0.26, 0)
+        .b(0.07, 0.07, 0.07, 0xf4f0e8, 0, 0.78, 0.275 * b, 0.3, 0.5, 0).b(0.02, 0.02, 0.02, 0x1a1418, 0, 0.78, 0.312 * b)
+        .b(0.8 * b, 0.07, 0.54 * b, 0x101014, 0, 0.16, 0).b(0.1, 0.09, 0.05, gold, 0, 0.16, 0.27 * b);
+      for (let i = -1; i <= 1; i++) kb.b(0.12 * b, 0.035, 0.02, GL, i * 0.17 * b, 0.86, -0.28 * b).b(0.035, 0.22, 0.02, GL, i * 0.17 * b + 0.03 * b, 0.75, -0.28 * b, 0, 0, -0.3);
+      for (let i = 0; i < 7; i++) { const f = i / 6; kb.b(0.036, 0.03, 0.03, gold, (f - 0.5) * 0.3 * b, 0.98 - Math.sin(f * Math.PI) * 0.17, 0.268 * b); }
+      break; }
+    // a drifter's dress: the chest wound in bandages, a dark haori worn on the left shoulder only with a line of light along its edge, a cord for a belt with a gourd on it,
+    // a wide straw hat hanging on the back
+    case 'drifter': { const wrap = 0xd8d0bc, cord = 0x8a6a3a, straw = 0xc8a85a, strawD = 0x9a7e3e;
+      for (let i = 0; i < 5; i++) kb.b((0.72 - i * 0.02) * b, 0.07, 0.47 * b, wrap, 0, 0.42 + i * 0.1, 0, 0, 0, i % 2 ? 0.04 : -0.04);
+      kb.b(0.36 * b, 0.86, 0.06, c1, -0.2 * b, 0.66, 0.245 * b, 0, 0, 0.18).b(0.07, 0.8, 0.52 * b, c1, -0.34 * b, 0.66, 0).b(0.5 * b, 0.8, 0.06, c1, -0.12 * b, 0.66, -0.245 * b)
+        .b(0.03, 0.84, 0.065, GL, -0.045 * b, 0.68, 0.252 * b, 0, 0, 0.18)
+        .b(0.8 * b, 0.12, 0.54 * b, 0x1a1c22, 0, 0.22, 0).b(0.82 * b, 0.04, 0.56 * b, cord, 0, 0.25, 0).i(0.06, cord, 0.2 * b, 0.25, 0.29 * b).b(0.03, 0.22, 0.03, cord, 0.2 * b, 0.12, 0.29 * b)
+        .i(0.11, 0x6a4a2a, 0.37 * b, 0.06, 0.16 * b, 1).i(0.075, 0x6a4a2a, 0.37 * b, 0.2, 0.16 * b, 1).y(0.025, 0.03, 0.06, 6, cord, 0.37 * b, 0.28, 0.16 * b)
+        .y(0.2, 0.74, 0.16, 12, straw, 0, 0.82, -0.42 * b, -HPI + 0.2).y(0.74, 0.76, 0.03, 12, strawD, 0, 0.84, -0.34 * b, -HPI + 0.2).b(0.03, 0.5, 0.03, cord, 0.1 * b, 0.98, 0.0, 0, 0, 0.5);
+      break; }
     // a moneylender's outfit: a white shirt under a black waistcoat with gold buttons, a red bow tie, a gold watch on a chain, a strap for the strongbox across the back
     case 'banker': { const vest = L.lin || 0x2a1c30, wh = L.shirt || 0xf2eee6, gold = met, red = L.cuff || 0xb8202c;
       kb.b(0.56 * b, 0.62, 0.46 * b, wh, 0, 0.67, 0)
@@ -1624,6 +1677,11 @@ function buildHero(L, teamColor) {
         if (s < 0) ka.b(0.4 * b, 0.08, 0.46 * b, 0x23222c, -0.06, 0.12, 0).b(0.42 * b, 0.1, 0.48 * b, 0x2c2a36, -0.1, 0.02, 0, 0, 0, 0.12).b(0.44 * b, 0.1, 0.5 * b, 0x23222c, -0.13, -0.09, 0, 0, 0, 0.2).b(0.03, 0.3, 0.03, 0xb0202c, -0.06, 0.02, 0.24 * b).b(0.03, 0.3, 0.03, 0xb0202c, -0.06, 0.02, -0.24 * b).t(0.3 * ab, 0.3 * ab, 0.42 * ab, 0.46 * ab, 0.46, c1, -0.02, -0.2, -0.02);
         else ka.t(0.3 * ab, 0.3 * ab, 0.38 * ab, 0.4 * ab, 0.24, c1, 0.02, -0.04, 0).c(0.07, 0.16, 4, c1, 0.08, -0.22, 0.1, Math.PI).c(0.07, 0.2, 4, c1, -0.02, -0.24, -0.1, Math.PI).c(0.06, 0.14, 4, c1, 0.12, -0.2, -0.04, Math.PI);
         break;
+      // a drifter: a steel guard of two lames with a line of light on the sword arm, which is bare and bandaged; the other arm is in the wide sleeve of the haori
+      case 'drifter':
+        if (s > 0) ka.t(0.265 * ab, 0.285 * ab, 0.215 * ab, 0.235 * ab, 0.49, skin, 0, -0.2, 0).b(0.4 * b, 0.1, 0.46 * b, met, 0.06, 0.12, 0).b(0.42 * b, 0.1, 0.48 * b, 0x4a5058, 0.1, 0.02, 0, 0, 0, -0.14).b(0.03, 0.03, 0.5 * b, GL, 0.24 * b, 0.14, 0).b(0.275 * ab, 0.05, 0.295 * ab, 0xd8d0bc, 0, -0.22, 0, 0, 0, 0.1).b(0.275 * ab, 0.05, 0.295 * ab, 0xd8d0bc, 0, -0.32, 0, 0, 0, -0.1);
+        else ka.t(0.3 * ab, 0.3 * ab, 0.44 * ab, 0.48 * ab, 0.5, c1, -0.02, -0.18, -0.02).b(0.05, 0.44, 0.44 * ab, c1, -0.13 * ab, -0.32, -0.02);
+        break;
       case 'crystal': ka.b(0.44 * b, 0.26, 0.5 * b, c2, s * 0.06, 0.1, 0).o(0.16, GL, s * 0.12, 0.38, 0, 0.6, 2, 0.6, 0, 0, -s * 0.4).o(0.1, GL, s * 0.02, 0.3, 0.14 * b, 0.6, 1.6, 0.6); break;
     }
     if (L.band && s < 0) ka.y(0.155 * ab, 0.155 * ab, 0.1, 8, L.band, 0, -0.17, 0);   // an armband on the left upper arm
@@ -1835,6 +1893,8 @@ function buildHero(L, teamColor) {
     // giant shears: only the pivot bolt is fixed in the hand; the two halves are separate groups built below, so the shears can open and snap shut
     case 'shears': wiR = -0.35; kwR.y(0.1, 0.1, 0.13, 8, 0xc8202c, 0, HY, 0.55).y(0.055, 0.055, 0.16, 6, 0xe8d28a, 0, HY, 0.55); break;
     case 'aurafist': for (const k of [kfL, kfR]) k.b(0.26 * ab, 0.07, 0.28 * ab, L.lin || c3, 0, -0.37, 0); break;
+    // a street fighter's hands: white tape wound over the forearms and fists, three lit studs across the knuckles
+    case 'luckfists': for (const kf of [kfL, kfR]) { kf.b(0.24 * ab, 0.2, 0.26 * ab, 0xe8e2d4, 0, -0.34, 0).b(0.2 * ab, 0.18, 0.22 * ab, 0xe8e2d4, 0, HY, 0); for (let i = -1; i <= 1; i++) kf.b(0.045, 0.045, 0.05, GL, i * 0.06, HY - 0.05, 0.12 * ab); } break;
     case 'fists': for (const k of [kfL, kfR]) k.b(0.48 * ab / 1.45, 0.5, 0.48 * ab / 1.45, c2, 0, HY + 0.05, 0).o(0.1, GL, -0.11, HY - 0.06, 0.26, 0.7, 0.7, 1.7).o(0.1, GL, 0.11, HY - 0.06, 0.26, 0.7, 0.7, 1.7); break;
     case 'orb': kwR.y(0.035, 0.035, 0.9, 5, met, 0, HY, 0.3, HPI).b(0.03, 0.03, 0.3, met, -0.07, HY, 0.86).b(0.03, 0.03, 0.3, met, 0.07, HY, 0.86).o(0.08, GL, 0, HY, 0.96, 1, 1, 1.6); break;
     case 'claws': for (const k of [kfL, kfR]) { k.o(0.1, GL, 0, HY - 0.12, 0.05, 0.6, 1.4, 0.6); for (let i = -1; i <= 1; i++) k.c(0.03, 0.22, 3, GL, i * 0.07, HY - 0.13, 0.15, 1.2); } break;
@@ -2076,6 +2136,7 @@ function buildHero(L, teamColor) {
   if (L.weapon === 'elfstaff') { const s = glowSprite(0xff4058, 0.8); s.position.set(0, 1.98, 0.14); rig.wpn.add(s); rig.gem = s; }
   if (L.weapon === 'crystalgun') { const s = glowSprite(L.glow, 0.1); s.position.set(0, 0.06, 0.72); handR.add(s); rig.pmz = s; }
   if (L.weapon === 'zangetsu') rig.tipR = new THREE.Vector3(0, 0.1, 2.05);
+  if (L.head === 'gambler') { const e = []; for (const sd of [-1, 1]) { const s = glowSprite(L.glow, 0.01); s.position.set(sd * 0.088, 0.027, 0.235); head.add(s); e.push(s); } rig.jEyes = e; }   // his eyes burn while the jackpot plays
   if (L.weapon === 'twinsoul') { const s = glowSprite(0xff2a3a, 0.9); s.position.set(0, 0.01, 0.9); handL.add(s); rig.sblade = s; rig.tipR = new THREE.Vector3(0, 0.02, 1.9); }   // the spirit blade burns (rig.sblade — brighter while his soul is out of the body)
   if (L.weapon === 'soulscythe') { const s = glowSprite(L.glow, 0.7); s.position.set(0, -0.02, 2.6); handR.add(s); rig.seye = s; rig.tipR = new THREE.Vector3(0, -(L.form === 1 ? 1.5 : 1.3), L.form === 2 ? 2.0 : 1.75); }   // the eye of the scythe (rig.seye)
   if (L.head === 'soren' && L.form !== 2) { const s = glowSprite(L.glow, 0.14); s.position.set(L.form === 1 ? 0 : 0.1, L.form === 1 ? 0.04 : 0.03, 0.25); head.add(s); rig.sorEye = s; }
@@ -2223,7 +2284,7 @@ function animHero(u, dt) {
   // joint targets: shoulders (aL/aR), elbows (eL/eR), hips (lL/lR), knees (kL/kR)
   let aL = 0, aR = 0, eL = -0.28, eR = -0.28, lL = 0, lR = 0, kL = 0.06, kR = 0.06, by = 0, brx = 0, bry = 0, wx = 0, hy = 0, hx = 0;
   // wrists (wR / wL), "lev": a thrusting weapon is levelled at the enemy, kick: firearm recoil
-  let wR = r.wiR || 0, wL = r.wiL || 0, lev = false, kick = 0, mowK = 0, mowS = 1, reapA = null;   // mowK / mowS: how far a scythe is levelled for a sweep, and to which side
+  let wR = r.wiR || 0, wL = r.wiL || 0, lev = false, kick = 0, mowK = 0, mowS = 1, reapA = null, az = 0;   // az: the arms swung out to the sides (the only pose value that turns them about z)   // mowK / mowS: how far a scythe is levelled for a sweep, and to which side
   if (wc === 'gun') { aR = -0.55; eR = -0.95; aL = -0.35; eL = -1.0; } else if (wc === 'staff') { aR = -0.3; eR = -0.55; } else if (wc === 'bow') { aL = -0.3; eL = -0.5; } else if (wc === 'wand') { aR = -0.35; eR = -0.8; }
   else if (wc === 'thrust' && r.cane) { aR = -0.32; eR = -0.28; aL = 0.4; eL = -1.25; }   // leaning on the needle like a cane, the other hand behind the back
   else if (wc === 'thrust' && !r.upright) { aR = -0.45; eR = -0.9; aL = 0.25; eL = -0.5; }   // en garde
@@ -2364,6 +2425,16 @@ function animHero(u, dt) {
       }
       // the body left behind while the soul is out: down on one knee, the head bowed, the steel resting point-down
       case 'sgkneel': lL = -1.45; kL = 1.5; lR = 0.25; kR = 1.45; by -= 0.44; brx = 0.3; hx = 0.45; aR = -0.55; eR = -0.5; wR = 1.25; aL = 0.1; eL = -0.3; wL = 0.4; break;
+      // the shutters: both arms flung wide, then clapped together in front of him
+      case 'dgshutter': { const q = p < 0.5 ? easeOut(p / 0.5) : 1, cl = p < 0.5 ? 0 : Math.min(1, (p - 0.5) / 0.1), w = p > 0.8 ? 1 - (p - 0.8) / 0.2 : 1; aL = aR = lerp(-0.4, -1.5, cl) * q * w; eL = eR = lerp(-0.28, -0.12, q); az = lerp(1.35 * q, 0.12, cl) * w; brx = lerp(-0.15 * q, 0.25, cl) * w; kL = kR = 0.06 + 0.3 * cl * w; by -= 0.06 * cl * w; hx = 0.1 * cl * w; break; }
+      // an uppercut out of a crouch
+      case 'dgupper': { const c = p < 0.3 ? easeOut(p / 0.3) : 1, up = p < 0.3 ? 0 : easeOut(Math.min(1, (p - 0.3) / 0.15)), w = p > 0.75 ? 1 - (p - 0.75) / 0.25 : 1; aR = lerp(0.5 * c, -2.7, up) * w; eR = lerp(-1.6, -0.9, up); aL = -0.5 * c * w; eL = -1.6; brx = lerp(0.4 * c, -0.25, up) * w; kL = kR = 0.06 + 0.6 * c * (1 - up) * w; by += (-0.14 * c * (1 - up) + 0.16 * up) * w; bry = lerp(-0.4 * c, 0.5, up) * w; hx = -0.2 * up * w; break; }
+      // the bet: an arm thrown up to the lever of a machine nobody else can see, and the lever pulled all the way down
+      case 'dgbet': { const up = p < 0.3 ? easeOut(p / 0.3) : 1, dn = p < 0.45 ? 0 : easeOut(Math.min(1, (p - 0.45) / 0.15)), w = p > 0.8 ? 1 - (p - 0.8) / 0.2 : 1; aR = lerp(-2.9 * up, -0.9, dn) * w; eR = lerp(-0.1, -1.2, dn); aL = 0.3 * w; eL = -1.4; brx = lerp(-0.15 * up, 0.2, dn) * w; kL = kR = 0.06 + 0.3 * dn * w; by += (0.08 * up - 0.12 * dn) * w; hx = -0.3 * up * (1 - dn) * w; break; }
+      // a rising cut: the blade drawn back low at the hip, then carried up across the body and over the head
+      case 'hyrise': { const A0 = aR, E0 = eR, W0 = wR, q = p < 0.3 ? easeOut(p / 0.3) : 1, up = p < 0.3 ? 0 : easeOut(Math.min(1, (p - 0.3) / 0.18)), w = q * (p > 0.75 ? 1 - (p - 0.75) / 0.25 : 1); aR = lerp(A0, lerp(0.45, -2.75, up), w); eR = lerp(E0, lerp(-0.9, -0.1, up), w); wR = lerp(W0, lerp(-0.2, 0.9, up), w); bry = lerp(-0.7, 0.5, up) * w; brx = lerp(0.3, -0.15, up) * w; kL = kR = 0.06 + 0.4 * (1 - up) * w; by += (0.12 * up - 0.1 * (1 - up)) * w; hx = -0.25 * up * w; break; }
+      // the last breath: hanging in the air over them, cut after cut too fast to count, then one stroke down
+      case 'hylast': { const w = Math.sin(t * 34), fin = p > 0.78 ? Math.min(1, (p - 0.78) / 0.1) : 0; aR = lerp(-1.6 + w * 1.1, -0.5, fin); eR = lerp(-0.5 - Math.abs(w) * 0.5, -0.1, fin); wR = lerp(0.6 * w, 0.9, fin); aL = -0.6; eL = -1.0; bry = lerp(w * 0.6, 0.3, fin); brx = lerp(0.1, 0.5, fin); lL = -0.4; kL = 0.7; lR = 0.3; kR = 0.5; hx = lerp(-0.1, 0.25, fin); break; }
       case 'point': { const q = Math.min(1, p / 0.12); aR = lerp(0.24, -1.5, q); eR = lerp(-0.66, -0.06, q); aL = 0.24; eL = -0.66; bry = 0.3 * q; brx = 0.06; break; }
       // two fingers to the peak of the cap
       case 'cap': { const q = Math.sin(Math.PI * Math.min(1, p * 1.3)); aR = lerp(0.24, -1.2, q); eR = lerp(-0.66, -2.25, q); aL = 0.24; eL = -0.66; hx = 0.22 * q; break; }
@@ -2576,6 +2647,8 @@ function animHero(u, dt) {
     }
     if (wc === 'laser' && a.castType === 'shoot') { kick = Math.max(0, 1 - p * 2.2); aL = 0.3; eL = -0.75; bry = 0.3 * s; brx = 0.08 - 0.1 * kick; }   // one-armed shot, body turned behind the cannon
   }
+  // the jackpot plays: he cannot stand still — fists pumping in turn, the whole body bouncing to a tune only he hears
+  if (u.jackT > t && !(a.atkT > 0) && !(a.castT > 0) && !u.stunned) { const w = Math.sin(t * 10 + (u.id || 0)), c2 = Math.cos(t * 10 + (u.id || 0)); aR = -2.3 + w * 0.6; eR = -0.9 - Math.max(0, w) * 0.6; aL = -2.3 - w * 0.6; eL = -0.9 - Math.max(0, -w) * 0.6; bry += w * 0.3; by += Math.abs(c2) * 0.1; hx = -0.15; if (!u.moving) { kL = 0.2 + Math.max(0, w) * 0.5; kR = 0.2 + Math.max(0, -w) * 0.5; } }
   if (u.recall > 0) { aL = aR = -2.7; eL = eR = -0.2; by += 0.15 + Math.sin(t * 8) * 0.03; hx = -0.3; }
   if (u.stunned) { bry = Math.sin(t * 13) * 0.22; brx = -0.12; aL = aR = 0.3; eL = eR = -0.1; lL = lR = 0; hy = Math.sin(t * 9) * 0.3; }
   if (wc === 'thrust') wR = -(aR + eR) + (r.upright && !lev ? -HPI : (r.cane && !lev ? 1.36 - brx : -0.06));   // a cane points down to the ground   // a spear is carried upright, a rapier points at the foe
@@ -2664,6 +2737,8 @@ function animHero(u, dt) {
   if (r.scr) r.scr.scale.setScalar(0.22 + Math.sin(t * 3.1 + (u.id || 0)) * 0.03 + (a.castT > 0 ? 0.35 : 0));
   if (r.gEyes) { const s = u.eyeT > t ? 0.2 + Math.sin(t * 22) * 0.03 : (u.eyeLow ? 0.06 : 0.01); for (const e of r.gEyes) e.scale.setScalar(s); }
   if (r.orb) r.orb.position.y += (1.05 + Math.sin(t * 2.4) * 0.12 - r.orb.position.y) * 0.2;
+  if (!r.hold && (az || r.azOn)) { const kz = Math.min(1, dt * 20); r.armL.rotation.z += (-az - r.armL.rotation.z) * kz; r.armR.rotation.z += (az - r.armR.rotation.z) * kz; r.azOn = Math.abs(r.armR.rotation.z) > 0.004; }   // only rigs that have used it are touched: gunners' arms are solved once and must stay as they are
+  if (r.jEyes) { const s = u.jackT > t ? 0.2 + Math.sin(t * 16) * 0.05 : 0.01; for (const e of r.jEyes) e.scale.setScalar(s); }
   if (r.sblade) r.sblade.scale.setScalar((u.soulT > t ? 1.7 + Math.sin(t * 24) * 0.25 : 0.8 + Math.sin(t * 4 + (u.id || 0)) * 0.1) + (a.castT > 0 ? 0.4 : 0));
   if (r.seye) r.seye.scale.setScalar(0.6 + Math.sin(t * 3 + (u.id || 0)) * 0.1 + (a.castT > 0 || a.atkT > 0 ? 0.6 : 0));
   if (r.sorEye) r.sorEye.scale.setScalar(0.13 + Math.sin(t * 2.6 + (u.id || 0)) * 0.025 + (a.castT > 0 ? 0.12 : 0));
