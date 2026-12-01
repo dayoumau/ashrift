@@ -30,14 +30,16 @@ function razSpear(h, dir, dmg) {
 }
 /* ----- W: hatred ----- */
 function razHatred(h, dir) {
-  const hate = Math.floor(h.rzHate || 0), R = 6.5, half = 0.62, core = 0.2; h.rzHate = 0;
+  const hate = Math.floor(h.rzHate || 0), R = 6.5, half = 0.62, core = 0.2; h.rzHate = 0; let dealt = 0;
   SFX.at('roar', h.x, h.z, 0.8); SFX.at('bigboom', h.x, h.z, 0.5); SFX.at('spear', h.x, h.z, 0.6);
   for (const e of enemiesIn(h, h.x, h.z, R + 0.5)) {
     if (e.struct || !inCone(h, e, dir, half, R)) continue;
     const mid = udist(h, e) < 1.6 || Math.abs(angDiff(dir, angTo(h.x, h.z, e.x, e.z))) <= core;
-    damage(h, e, Math.round(hate * LV(h, 1, [0.7, 0.8, 0.9, 1])) * (mid ? 2 : 1), 2, { raw: true });   // true damage, exactly the measure: no multipliers of any kind
+    dealt += damage(h, e, Math.round(hate * LV(h, 1, [0.7, 0.8, 0.9, 1])) * (mid ? 2 : 1), 2, { raw: true }) || 0;   // true damage, exactly the measure: no multipliers of any kind
     if (FX.near(e.x, e.z, 45)) { FX.hit(e.x, e.height * 0.55, e.z, RAZ.c, mid); if (mid) { FX.pillar(e.x, e.z, { r: 0.8, h: 7, color: RAZ.c, life: 0.4, op: 0.5 }); if (typeof akCut === 'function') akCut(e.x, e.height * 0.6, e.z, 3.4, dir - HPI, 1.1, 0.22, RAZ.c, { slit: true }); } }
   }
+  // the hatred that found its mark turns into bronze: a shield worth a share of the damage dealt, at most 40% of his health
+  if (dealt > 0) { const sh = Math.min(dealt * LV(h, 1, [0.25, 0.3, 0.35, 0.4]), h.maxHp * 0.4); shield(h, h, sh, 4, RAZ.c); SFX.at('shield', h.x, h.z, 0.5); if (FX.near(h.x, h.z, 60)) FX.text(h.x, h.height + 1.6, h.z, 'щит ' + Math.round(sh), '#ffd08a', 13); }
   if (!FX.near(h.x, h.z, 60)) return;
   const k = hate / RAZ_MAX, sx = Math.sin(dir), cz = Math.cos(dir);
   rfWave(h.x, h.z, dir, R, half, 0.22, 1.2, RAZ.deep, RAZ.c); after(0.05, () => rfWave(h.x, h.z, dir, R + 0.4, half * 0.9, 0.28, 0.8, RAZ.c, RAZ.hot));
@@ -50,7 +52,7 @@ function razHatred(h, dir) {
 }
 /* ----- R: the hunt ----- */
 function razHuntEnd(h, hit) {
-  const H = h.rzHunt; if (!H) return; h.rzHunt = null; h.unstop = 0; for (const b of h.buffs) if (b.id === 'rzhunt') b.dead = true; for (const e of H.fx) if (e) e.dead = true;
+  const H = h.rzHunt; if (!H) return; h.rzHunt = null; h.unstop = h.rzRageT > G.time ? h.rzRageT : 0; for (const b of h.buffs) if (b.id === 'rzhunt') b.dead = true; for (const e of H.fx) if (e) e.dead = true;
   h.order = null; h.path = null; const t = H.t;
   if (!hit) { h.cd[3] = Math.min(h.cd[3], abCd(h, 3) * 0.5); return; }   // the quarry died or got away: half the cooldown back
   h.facing = angTo(h.x, h.z, t.x, t.z); h.anim.castT = h.anim.castDur = 0.5; h.anim.castType = 'slam'; h.castLock = 0.25;
@@ -76,7 +78,7 @@ function razHunt(h, t) {
 }
 /* ----- how a bot plays him ----- */
 function razHateAI(h, mode, tgt) { if (mode === 'retreat' || !tgt || udist(h, tgt) > 5.5) return null; const ht = h.rzHate || 0; return ht >= 180 || (ht >= 40 && ht * 2 >= tgt.hp) ? { x: tgt.x, z: tgt.z } : null; }
-function razRageAI(h, mode, tgt, nf) { if (h.rzHunt) return null; if (mode === 'retreat' && nf && udist(h, nf) < 9) return { x: h.x, z: h.z }; return mode === 'fight' && tgt && tgt.kind === 'hero' && udist(h, tgt) > 4.5 && udist(h, tgt) < 14 ? { x: h.x, z: h.z } : null; }
+function razRageAI(h, mode, tgt, nf) { if (h.rzHunt) return null; if (mode === 'retreat' && nf && udist(h, nf) < 9) return { x: h.x, z: h.z }; return mode === 'fight' && tgt && tgt.kind === 'hero' && udist(h, tgt) < 14 ? { x: h.x, z: h.z } : null; }   // in a fight: right away — it also fills the measure faster
 function razHuntAI(h, mode) {
   if (h.rzHunt || mode === 'retreat' || mode === 'jungle' || h.hp / h.maxHp < 0.45) return null; let best = null, bs = 0;
   for (const o of G.heroes) { if (!o.alive || o.gone || o.team === h.team || o.inBase) continue; const hp = o.hp / o.maxHp, d = udist(h, o); if (hp > 0.6 || d > 110) continue; const sc = (1 - hp) * 2 - d / 120; if (sc > bs) { bs = sc; best = o; } }
@@ -91,7 +93,7 @@ HEROES.push(
     look: RAZ_LOOK, stats: ST(720, 96, 280, 32, 56, 3.2, 33, 3.5, 0.68, 8.6, 3.0),
     innate: { name: 'Воля к сражениям', icon: 'rzinn', desc: 'Получая урон, Рааз копит ненависть — пятую часть потерянного здоровья, до 500. Она не убывает сама и вся уходит в умение «Ненависть». Чем полнее мера, тем ярче горит трещина в его панцире.', count: h => Math.floor(h.rzHate || 0) || '' },
     init(h) { h.rzHate = 0; },
-    onHurt(h, src, d) { if (d > 0 && !(h.rzRageT > G.time)) razHate(h, d * RAZ_GAIN); },
+    onHurt(h, src, d) { if (d > 0) razHate(h, d * RAZ_GAIN * (h.rzRageT > G.time ? h.rzRageK || 1 : 1)); },   // «Агрессия» fills the measure faster
     onDeath(h) { if (h.rzHunt) razHuntEnd(h, false); h.rzRageT = 0; h.rig.handR.visible = true; },
     tick(h, dt) {
       if (h.rzRageT > G.time) { for (const b of h.buffs) if (b.slow) b.dead = true; if (FX.near(h.x, h.z, 45) && Math.random() < dt * 14) razEmbers(h.x, 0.5, h.z, 1, 0.8); }
@@ -110,14 +112,16 @@ HEROES.push(
       },
       {
         key: 'W', name: 'Ненависть', icon: 'rzw', cd: 10, cdLv: [13, 12, 11, 10], cost: 40, range: 6.5, noReach: true, ind: { type: 'cone', r: 6.5 }, anim: 'thrust', animDur: 0.4, lock: 0.3, ai: { t: 'fn', fn: razHateAI },
-        desc: 'Рааз выплёскивает всю накопленную ненависть ударом перед собой (конус до 6.5). Враги по краям получают <b>чистый урон: 70 / 80 / 90 / 100% ненависти</b>, а те, кто оказался в середине удара, — <b>вдвое больший</b>. Мера после этого пуста. Без ненависти умение не применяется. Перезарядка 13 / 12 / 11 / 10 сек.',
+        desc: 'Рааз выплёскивает всю накопленную ненависть ударом перед собой (конус до 6.5). Враги по краям получают <b>чистый урон: 70 / 80 / 90 / 100% ненависти</b>, а те, кто оказался в середине удара, — <b>вдвое больший</b>. Мера после этого пуста. Рааз получает <b>щит на 4 сек: 25 / 30 / 35 / 40% нанесённого урона</b> (не больше 40% его здоровья). Без ненависти умение не применяется. Перезарядка 13 / 12 / 11 / 10 сек.',
         cast(h, p) { if ((h.rzHate || 0) < 20) { if (h === G.player && !h.ai) { UI.msg('Мало ненависти: её дают полученные раны'); SFX.play('deny'); } return false; } razHatred(h, p.dir); }
       },
       {
         key: 'E', name: 'Агрессия воина', icon: 'rze', cd: 14, cdLv: [17, 16, 15, 14], cost: 40, range: 0, ind: { type: 'self', r: 2 }, anim: 'roar', animDur: 0.4, lock: 0, ai: { t: 'fn', fn: razRageAI }, active: h => h.rzRageT > G.time,
-        desc: '3 сек Рааза нельзя замедлить, и он бегает на 35 / 40 / 45 / 50% быстрее. Пока действует «Агрессия», ненависть не копится. Перезарядка 17 / 16 / 15 / 14 сек.',
+        desc: '3 сек Рааза <b>нельзя оглушить, обездвижить, замедлить или заставить молчать</b> (уже наложенный контроль спадает), он бегает на 35 / 40 / 45 / 50% быстрее, а ненависть копится в 1.5 / 1.75 / 2 / 2.25 раза быстрее. Перезарядка 17 / 16 / 15 / 14 сек.',
         cast(h) {
-          h.rzRageT = G.time + 3; for (const b of h.buffs) if (b.slow) b.dead = true; const b = addBuff(h, { id: 'rzrage', dur: 3, ms: LV(h, 2, [0.35, 0.4, 0.45, 0.5]), src: h });
+          h.rzRageT = G.time + 3; h.rzRageK = LV(h, 2, [1.5, 1.75, 2, 2.25]); h.unstop = Math.max(h.unstop || 0, h.rzRageT);
+          for (const b of h.buffs) if (b.slow || b.stun || b.root || b.silence || b.blind) b.dead = true; h.stunned = false; h.rooted = false; h.silenced = false;
+          const b = addBuff(h, { id: 'rzrage', dur: 3, ms: LV(h, 2, [0.35, 0.4, 0.45, 0.5]), src: h });
           SFX.at('roar', h.x, h.z, 0.7); SFX.at('dash', h.x, h.z, 0.4);
           if (b && FX.near(h.x, h.z, 55)) { b.fx = FX.aura(h, RAZ.c, 3, 1.4, 'ringThin', 7); FX.ring(h.x, h.z, { r0: 0.4, r1: 3.2, color: RAZ.c, life: 0.4, tex: 'ringThin' }); FX.ring(h.x, h.z, { r0: 0.3, r1: 2.4, color: RAZ.deep, life: 0.4, tex: 'shock', op: 0.5 }); razEmbers(h.x, 0.8, h.z, 14, 1.2); FX.light(h.x, 2, h.z, RAZ.c, 1.6, 10, 0.4); }
         }
