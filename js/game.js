@@ -20,7 +20,17 @@ function autoLearn(h) {
   }
 }
 // ability power grows with the level of the ability being cast (h.castI): a maxed ability equals what a level-15 hero used to have
-function abEff(h) { if (!h.al) return h.level || 1; const i = h.castI || 0, a = Math.max(1, h.al[i]); return i === 3 ? 6 + (a - 1) * 4.5 : 1 + (a - 1) * 14 / 3; }
+// (a hit that lands later — a projectile, a timer, a buff tick — remembers its ability in DMG_CTX, so it is not judged by whatever was cast last)
+function abIdx(h) { const c = DMG_CTX; return c && c.h === h && c.i !== undefined ? c.i : (h.castI || 0); }
+function abEff(h) { if (!h.al) return h.level || 1; const i = abIdx(h), a = Math.max(1, h.al[i]); return i === 3 ? 6 + (a - 1) * 4.5 : 1 + (a - 1) * 14 / 3; }
+// the share of attack and ability power an ability takes also grows with its level: 64 / 76 / 88 / 100% of the listed ratio (ultimate: 80 / 90 / 100%),
+// so a level-1 ability on a rich hero is not nearly as good as a maxed one
+const abRk = (i, a) => i === 3 ? 0.8 + (a - 1) * 0.1 : 0.64 + (a - 1) * 0.12;
+function abK(h) { if (!h.al) return 1; const i = abIdx(h); return abRk(i, Math.max(1, h.al[i])); }
+// a number that grows with the level of ability i: LV(h, 2, [a, b, c, d]). A unit without ability levels gets the last value
+function LV(h, i, arr) { const l = h.al ? Math.max(1, h.al[i] || 1) : arr.length; return arr[Math.min(arr.length, l) - 1]; }
+// cooldown of ability i before haste; ab.cdLv lists it per level
+function abCd(h, i) { const ab = h.def.abilities[i]; return ab.cdLv ? LV(h, i, ab.cdLv) : ab.cd; }
 // extra cast range from items applies to targeted, ground-aimed and projectile abilities
 function abRange(h, ab) { const t = ab.ind && ab.ind.type; return ab.range && h.castRange && !ab.noReach && (t === 'target' || t === 'ally' || t === 'any' || t === 'circle' || t === 'line') ? ab.range + h.castRange : ab.range; }
 
@@ -479,13 +489,13 @@ function castAbility(h, i, pt) {
   REP.cast(h, i);
   FX.castCue(h, i, ab);
   if (!free) h.mana -= ab.cost;
-  h.cd[i] = (r && r.cd !== undefined) ? r.cd : ab.cd * 100 / (100 + h.haste);
+  h.cd[i] = (r && r.cd !== undefined) ? r.cd : abCd(h, i) * 100 / (100 + h.haste);
   if (!h.dash) h.castLock = ab.lock === undefined ? 0.2 : ab.lock;
   h.windup = 0; if (h.recall > 0) cancelRecall(h);
   if (!ab.toggle) { h.anim.castT = h.anim.castDur = ab.animDur || 0.45; h.anim.castType = ab.anim || 'cast'; h.anim.atkT = 0; }
   return true;
 }
-function D(h, base, perLvl, adR, apR) { return base + perLvl * (abEff(h) - 1) + (adR || 0) * h.ad + (apR || 0) * h.ap; }
+function D(h, base, perLvl, adR, apR) { return base + perLvl * (abEff(h) - 1) + ((adR || 0) * h.ad + (apR || 0) * h.ap) * abK(h); }
 
 function homing(src, tgt, o) {
   const p = { hom: true, src, tgt, x: src.x + Math.sin(src.facing) * 0.8, y: o.y || 1.6, z: src.z + Math.cos(src.facing) * 0.8, o, mesh: null, rib: null, ctx: DMG_CTX };

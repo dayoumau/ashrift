@@ -603,7 +603,7 @@ HEROES.push(
         cast(h) { h.wroomT = G.time + 1.0; h.wroomDmg = D(h, 60, 16, 0.9, 0); addBuff(h, { id: 'wroom', dur: 1.0, dmgIn: 0.4 }); h.eyeT = G.time + 1; rsRoomFx(h, 1.0); SFX.at('heartbeat', h.x, h.z, 0.5); SFX.at('tick', h.x, h.z, 0.4); }
       },
       {
-        key: 'R', name: 'Всё по плану', icon: 'rsplan', cd: 75, cost: 100, range: 10, ind: { type: 'target', hero: true }, anim: 'pawn', animDur: 0.6, lock: 0.2, ai: { t: 'target', ult: true, hp: 0.75 },
+        key: 'R', name: 'Всё по плану', icon: 'rsplan', numsFrom: ['rsFinish'], cd: 75, cost: 100, range: 10, ind: { type: 'target', hero: true }, anim: 'pawn', animDur: 0.6, lock: 0.2, ai: { t: 'target', ult: true, hp: 0.75 },
         desc: 'Рэйсэй берёт вражеского героя (до 10) в план на 4 сек: под ним — доска, над ним — чёрный король, а союзники Рэйсэя рядом бегут на 12% быстрее. Весь урон, который цель получает за это время, запоминается. В конце (или раньше, если у цели меньше 25% здоровья) Рэйсэй оказывается у неё за спиной (до 28) и бьёт ногой сверху: физический урон плюс 30% запомненного, оглушение на 0.8 сек; цель ниже 15% здоровья погибает. Если Рэйсэй слишком далеко, план срабатывает сам, но вполсилы.',
         cast(h, p) { const t = p.unit; if (!t || t.kind !== 'hero') return false; h.eyeT = G.time + 0.8; rsPlan(h, t); }
       }

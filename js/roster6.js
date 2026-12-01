@@ -407,14 +407,14 @@ HEROES.push(
       {
         key: 'W', name: 'Трос', icon: 'levhook', cd: 9, cost: 30, range: 15, ind: { type: 'circle', r: 1 }, anim: 'hook', animDur: 0.45, lock: 0, ai: { t: 'gap', escape: true, re: true },
         free: h => h.hook2 > G.time,
-        desc: 'Пистолеты манёвренного снаряжения выстреливают два троса в точку (до 15), и газ тащит Леви к ней по воздуху — над стенами, лесом и врагами. В течение 3.5 сек «Трос» можно выпустить ещё раз бесплатно. После приземления следующая атака в течение 3 сек наносит на 60% больше урона.',
+        desc: 'Пистолеты манёвренного снаряжения выстреливают два троса в точку (до 15), и газ тащит Леви к ней по воздуху — над стенами, лесом и врагами. В течение 3.5 сек «Трос» можно выпустить ещё раз бесплатно. После приземления следующая атака в течение 3 сек наносит на 40 / 55 / 70 / 85% больше урона.',
         cast(h, p) {
           const sec = h.hook2 > G.time; h.hook2 = sec ? 0 : G.time + 3.5;
           const ax = p.x, az = p.z, d = dist(h.x, h.z, ax, az); SFX.at('whip', h.x, h.z, 0.6); SFX.at('sand', h.x, h.z, 0.6); SFX.at('dash', h.x, h.z, 0.5); levGas(h, 8); levCables(h, ax, 3.2, az, d / 40 + 0.12);
           dashTo(h, ax, az, 40, { fly: true, arc: 2.6, ribbon: LEV.green,
             trail: u => { if (FX.near(u.x, u.z, 45) && Math.random() < 0.7) FX.burst(u.x - Math.sin(u.facing) * 0.6, 1.1 + (u.yOff || 0), u.z - Math.cos(u.facing) * 0.6, { smoke: true, n: 1, color: 0xeef2f6, color2: 0x8a9098, speed: [0.3, 1], life: [0.4, 0.8], size: [0.5, 1.2], a: 0.5 }); },
             onEnd: u => {
-              addBuff(u, { id: 'levair', dur: 3, onHit: (s, t, bf) => { if (bf.used) return 0; bf.used = true; bf.dead = true; levBlood(t, 6); if (FX.near(t.x, t.z, 45)) FX.slash(t.x, t.z, s.facing + 1, { r: 2.4, sweep: 1.6, color: 0xffffff, life: 0.18, y: 1.4 }); return s.ad * 0.6; } });
+              addBuff(u, { id: 'levair', dur: 3, onHit: (s, t, bf) => { if (bf.used) return 0; bf.used = true; bf.dead = true; levBlood(t, 6); if (FX.near(t.x, t.z, 45)) FX.slash(t.x, t.z, s.facing + 1, { r: 2.4, sweep: 1.6, color: 0xffffff, life: 0.18, y: 1.4 }); return s.ad * LV(s, 1, [0.4, 0.55, 0.7, 0.85]); } });
               if (FX.near(u.x, u.z, 45)) { FX.ring(u.x, u.z, { r0: 0.3, r1: 2.2, color: LEV.c, life: 0.3, tex: 'ringThin' }); FX.burst(u.x, 0.3, u.z, { smoke: true, n: 4, color: 0x8a8070, color2: 0x3a3630, speed: [1, 2.5], life: [0.3, 0.6], size: [0.6, 1.2], ring: true, a: 0.4 }); }
             } });
           return sec ? undefined : { cd: 0.35 };
@@ -506,11 +506,11 @@ HEROES.push(
       },
       {
         key: 'W', name: 'Испуг', icon: 'zenfear', cd: 14, cost: 30, range: 0, ind: { type: 'self', r: 4.5 }, anim: 'shriek', animDur: 0.6, lock: 0, ai: { t: 'panic', hp: 0.5 },
-        desc: 'Зеницу визжит так, что закладывает уши, и бросается наутёк: снимает с себя замедления и обездвиживание, 2 сек бежит на 60% быстрее, а враги в радиусе 4.5 от визга замедляются на 25% на 1 сек.',
+        desc: 'Зеницу визжит так, что закладывает уши, и бросается наутёк: снимает с себя замедления и обездвиживание, 2 сек бежит на 40 / 50 / 60 / 70% быстрее, а враги в радиусе 4.5 от визга замедляются на 20 / 25 / 30 / 35% на 1 сек.',
         cast(h) {
           for (const b of h.buffs) if (b.slow || b.root) b.dead = true;
-          addBuff(h, { id: 'zfear', dur: 2, ms: 0.6, every: 0.1, onTick: u => { if (FX.near(u.x, u.z, 40)) { FX.burst(u.x, 0.2, u.z, { smoke: true, n: 1, color: 0x8a8070, color2: 0x3a3630, speed: [0.3, 1], life: [0.3, 0.5], size: [0.4, 0.9], a: 0.4 }); if (Math.random() < 0.4) FX.burst(u.x, u.height, u.z, { n: 1, color: 0xbfe6ff, speed: [1, 3], life: [0.3, 0.5], size: [0.18, 0.04], up: 2, grav: -12 }); } } });
-          for (const e of enemiesIn(h, h.x, h.z, 4.5)) slow(h, e, 0.25, 1, 'zshriek');
+          addBuff(h, { id: 'zfear', dur: 2, ms: LV(h, 1, [0.4, 0.5, 0.6, 0.7]), every: 0.1, onTick: u => { if (FX.near(u.x, u.z, 40)) { FX.burst(u.x, 0.2, u.z, { smoke: true, n: 1, color: 0x8a8070, color2: 0x3a3630, speed: [0.3, 1], life: [0.3, 0.5], size: [0.4, 0.9], a: 0.4 }); if (Math.random() < 0.4) FX.burst(u.x, u.height, u.z, { n: 1, color: 0xbfe6ff, speed: [1, 3], life: [0.3, 0.5], size: [0.18, 0.04], up: 2, grav: -12 }); } } });
+          for (const e of enemiesIn(h, h.x, h.z, 4.5)) slow(h, e, LV(h, 1, [0.2, 0.25, 0.3, 0.35]), 1, 'zshriek');
           SFX.at('yelp', h.x, h.z, 0.7); SFX.at('whoosh', h.x, h.z, 0.7); SFX.at('dash', h.x, h.z, 0.4);
           if (FX.near(h.x, h.z, 50)) { FX.text(h.x, h.height + 1, h.z, 'А-А-А-А-А!', '#ffe27a', 20); for (let i = 0; i < 3; i++) after(i * 0.1, () => FX.ring(h.x, h.z, { r0: 0.5, r1: 4.5, color: ZEN.c, life: 0.4, tex: 'ringThin', y: 1.6 })); FX.warp('ring', h.x, 1.4, h.z, { r0: 0.5, r1: 5, str: 0.7, life: 0.35 }); FX.burst(h.x, h.height, h.z, { n: 6, color: 0xbfe6ff, speed: [2, 4], life: [0.3, 0.5], size: [0.2, 0.05], up: 3, grav: -12 }); }
         }

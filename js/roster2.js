@@ -54,7 +54,7 @@ HEROES.push(
       },
       {
         key: 'R', name: 'Попутный шторм', icon: 'tailwind', cd: 85, cost: 100, range: 0, ind: { type: 'self', r: 9 }, animDur: 0.7, lock: 0.3, ai: { t: 'nova', r: 8, ult: true, hp: 0.7, rad: 8 },
-        desc: 'Шторм вокруг Лиры: враги отбрасываются и замедляются на 40%. Союзные герои рядом на 6 сек получают +35% скорости, +30% скорости атаки и исцеление.',
+        desc: 'Шторм вокруг Лиры: враги отбрасываются и замедляются на 40%. Союзные герои рядом на 6 сек получают +25 / 35 / 45% скорости, +20 / 30 / 40% скорости атаки и исцеление.',
         cast(h) {
           const hl = D(h, 16, 3, 0, 0.07), x = h.x, z = h.z; SFX.at('ultcue', x, z, 0.8); SFX.at('gust', x, z, 1); SFX.at('spirit', x, z, 0.6); SFX.at('heal', x, z, 0.5); FX.shake(0.5); FX.shock(x, z, 10, 1, 0.6); FX.punch(0.5);
           FX.ring(x, z, { r1: 9.5, color: 0x3f7fc4, life: 0.55, tex: 'ringThin', op: 0.9 }); FX.ring(x, z, { r0: 1, r1: 9, color: 0x3f7fc4, life: 0.9, tex: 'swirl', spin: 7, op: 0.45 }); FX.pillar(x, z, { r: 1.5, h: 13, color: 0x4f8fd0, life: 0.8, op: 0.25, grow: true });
@@ -62,7 +62,7 @@ HEROES.push(
           FX.sparks(x, 0.5, z, { n: 30, color: 0xffffff, color2: 0x7fb4e8, speed: [8, 20], life: [0.3, 0.7], ring: true, up: 4, w: 0.1, stretch: 0.1 }); FX.smoke(x, z, 4, 6, 0x6c7a88);
           for (const e of enemiesIn(h, x, z, 9)) { knock(e, x, z, 4.5, 0.3); slow(h, e, 0.4, 2, 'gale'); FX.hit(e.x, 1.3, e.z, 0xd5e8ff, true); }
           for (const a of alliesIn(h, x, z, 9, true)) {
-            const b = addBuff(a, { id: 'gale' + h.id, dur: 6.05, ms: 0.35, as: 0.3, every: 0.5, src: h, onTick: u => { heal(h, u, hl, true); if (Math.random() < 0.6) FX.sparks(u.x, 0.4, u.z, { n: 3, color: 0xffffff, color2: 0x7fb4e8, speed: [1, 4], life: [0.3, 0.6], up: 4, ring: true, rad: 1, w: 0.08, stretch: 0.08 }); } });
+            const b = addBuff(a, { id: 'gale' + h.id, dur: 6.05, ms: LV(h, 3, [0.25, 0.35, 0.45]), as: LV(h, 3, [0.2, 0.3, 0.4]), every: 0.5, src: h, onTick: u => { heal(h, u, hl, true); if (Math.random() < 0.6) FX.sparks(u.x, 0.4, u.z, { n: 3, color: 0xffffff, color2: 0x7fb4e8, speed: [1, 4], life: [0.3, 0.6], up: 4, ring: true, rad: 1, w: 0.08, stretch: 0.08 }); } });
             if (b) b.fx = FX.aura(a, 0x8fbfee, 6, 1.9, 'swirl', 6); if (a !== h) { FX.pillar(a.x, a.z, { r: 1, h: 8, color: 0x8fbfee, life: 0.5, op: 0.4 }); FX.beam(x, z, a.x, a.z, { color: 0x8fbfee, w: 0.9, life: 0.4 }); }
           }
         }
@@ -104,11 +104,11 @@ HEROES.push(
       },
       {
         key: 'E', name: 'Клятва стража', icon: 'oath', cd: 14, cost: 50, range: 10, ind: { type: 'ally' }, lock: 0.1, ai: { t: 'shieldAlly' },
-        desc: 'На 5 сек связывает себя с союзным героем: пока Хальд рядом, союзник получает на 35% меньше урона, а Хальд — +25 защиты. На себя — только защита.',
+        desc: 'На 5 сек связывает себя с союзным героем: пока Хальд рядом, союзник получает на 22 / 28 / 34 / 40% меньше урона, а Хальд — +14 / 20 / 26 / 32 защиты. На себя — только защита.',
         cast(h, p) {
-          const t = p.unit; addBuff(h, { id: 'oathself', dur: 5, def: 25 }); SFX.at('shield', t.x, t.z, 0.8); SFX.at('bell', t.x, t.z, 0.35); FX.ring(h.x, h.z, { r1: 3, color: 0x3d9cff, life: 0.4, tex: 'shock' });
+          const t = p.unit; addBuff(h, { id: 'oathself', dur: 5, def: LV(h, 2, [14, 20, 26, 32]) }); SFX.at('shield', t.x, t.z, 0.8); SFX.at('bell', t.x, t.z, 0.35); FX.ring(h.x, h.z, { r1: 3, color: 0x3d9cff, life: 0.4, tex: 'shock' });
           if (t === h) { FX.pillar(h.x, h.z, { r: 1.4, h: 9, color: 0x3d9cff, life: 0.5 }); return; }
-          const b = addBuff(t, { id: 'oath' + h.id, dur: 5, dmgIn: 0.65, src: h, every: 0.2, onTick: (u, bb) => { if (!h.alive || udist(h, u) > 13) bb.dur = 0; } });
+          const b = addBuff(t, { id: 'oath' + h.id, dur: 5, dmgIn: LV(h, 2, [0.78, 0.72, 0.66, 0.6]), src: h, every: 0.2, onTick: (u, bb) => { if (!h.alive || udist(h, u) > 13) bb.dur = 0; } });
           if (b) { b.fx = FX.aura(t, 0x3d9cff, 5, 1.7, 'rune2', 2.5); tether(h, t, 0x3d9cff, 5, () => hasBuff(t, 'oath' + h.id)); }
           FX.pillar(t.x, t.z, { r: 1.3, h: 9, color: 0x3d9cff, life: 0.5 }); FX.ring(t.x, t.z, { r1: 3, color: 0x9fd0ff, life: 0.4, tex: 'shock' });
         }
@@ -221,10 +221,10 @@ HEROES.push(
       },
       {
         key: 'E', name: 'Песчаная завеса', icon: 'sandveil', cd: 14, cost: 45, range: 0, ind: { type: 'self', r: 3 }, lock: 0.05, ai: { t: 'shield' },
-        desc: 'На 2.5 сек скрывается в вихре песка: получает на 50% меньше урона и +30% скорости. Следующая атака отравляет и наносит бонусный урон.',
+        desc: 'На 2.5 сек скрывается в вихре песка: получает на 35 / 42 / 49 / 56% меньше урона и +30% скорости. Следующая атака отравляет и наносит бонусный урон.',
         cast(h) {
           const bonus = D(h, 30, 6, 0.4), tick = D(h, 8, 1.4, 0.09); SFX.at('sand', h.x, h.z, 0.85); SFX.at('gust', h.x, h.z, 0.35);
-          const b = addBuff(h, { id: 'sandveil', dur: 2.5, dmgIn: 0.5, ms: 0.3, every: 0.12, onTick: u => { FX.burst(u.x, 0.8, u.z, { smoke: true, n: 1, color: 0x8a744a, color2: 0x2a2218, speed: [0.5, 2], life: [0.5, 0.9], size: [1, 2.2], up: 1, rad: 1, a: 0.4 }); FX.sparks(u.x, 0.6, u.z, { n: 1, color: 0xf4e8b0, color2: 0x8a6a2a, speed: [3, 7], life: [0.2, 0.4], ring: true, up: 2, rad: 1, w: 0.07 }); } });
+          const b = addBuff(h, { id: 'sandveil', dur: 2.5, dmgIn: LV(h, 2, [0.65, 0.58, 0.51, 0.44]), ms: 0.3, every: 0.12, onTick: u => { FX.burst(u.x, 0.8, u.z, { smoke: true, n: 1, color: 0x8a744a, color2: 0x2a2218, speed: [0.5, 2], life: [0.5, 0.9], size: [1, 2.2], up: 1, rad: 1, a: 0.4 }); FX.sparks(u.x, 0.6, u.z, { n: 1, color: 0xf4e8b0, color2: 0x8a6a2a, speed: [3, 7], life: [0.2, 0.4], ring: true, up: 2, rad: 1, w: 0.07 }); } });
           if (b) b.fx = FX.aura(h, 0xd6c070, 2.5, 1.7, 'swirl', 9);
           FX.ring(h.x, h.z, { r1: 3.4, color: 0xd6c070, life: 0.4, tex: 'shock' }); FX.smoke(h.x, h.z, 2, 6, 0x8a744a);
           addBuff(h, { id: 'fang', dur: 5, onHit: (u, t, bb) => { bb.dur = 0; if (!t.struct) poison(u, t, tick, 8, 'venom'); FX.explosion(t.x, t.z, 1.7, 0xd6f03a, { el: 'toxic', smoke: false }); SFX.at('bite', t.x, t.z, 0.6); SFX.at('poison', t.x, t.z, 0.4); return bonus; } });
@@ -281,9 +281,9 @@ HEROES.push(
       },
       {
         key: 'W', name: 'Вой стаи', icon: 'howl', cd: 13, cost: 45, range: 0, ind: { type: 'self', r: 3 }, lock: 0.15, ai: { t: 'buff' },
-        desc: 'На 4.5 сек: +45% скорости атаки, +20% скорости передвижения и 15% вампиризма от атак.',
+        desc: 'На 4.5 сек: +27 / 35 / 43 / 50% скорости атаки, +20% скорости передвижения и 8 / 11 / 14 / 17% вампиризма от атак.',
         cast(h) {
-          const b = addBuff(h, { id: 'howl', dur: 4.5, as: 0.45, ms: 0.2, ls: 0.15 }); if (b) b.fx = FX.aura(h, 0x38f07a, 4.5, 1.6, 'rune', 4);
+          const b = addBuff(h, { id: 'howl', dur: 4.5, as: LV(h, 1, [0.27, 0.35, 0.43, 0.5]), ms: 0.2, ls: LV(h, 1, [0.08, 0.11, 0.14, 0.17]) }); if (b) b.fx = FX.aura(h, 0x38f07a, 4.5, 1.6, 'rune', 4);
           SFX.at('howl', h.x, h.z, 0.9); FX.pillar(h.x, h.z, { r: 1.6, h: 13, color: 0x38f07a, life: 0.7 }); FX.shock(h.x, h.z, 6, 0.6, 0.45);
           for (let i = 0; i < 3; i++) after(i * 0.12, () => FX.ring(h.x, h.z, { r0: 0.5, r1: 4 + i * 1.6, color: i ? 0x38f07a : 0xffffff, life: 0.55, tex: 'ringThin' }));
           FX.flame(h.x, 2.4, h.z, { n: 8, color: 0x38f07a, color2: 0x04301a, size: [0.8, 1.8], life: [0.4, 0.9], up: 4, a: 0.5 });
@@ -2326,12 +2326,12 @@ HEROES.push(
     abilities: [
       {
         key: 'Q', name: 'На закорках', icon: 'ashride', cd: 14, cost: 40, range: 7, ind: { type: 'ally' }, lock: 0, ai: { t: 'shieldAlly' }, noCue: true,
-        desc: 'Пепельный запрыгивает на плечи союзному герою и едет на нём до 10 сек: его нельзя ранить, он двигается вместе с носителем, втрое сильнее лечит его своим дымом и может применять умения и атаковать. Повторное нажатие — слезть. Перезарядка начинается, когда он слез.',
+        desc: 'Пепельный запрыгивает на плечи союзному герою и едет на нём до 6 / 8 / 10 / 12 сек: его нельзя ранить, он двигается вместе с носителем, втрое сильнее лечит его своим дымом и может применять умения и атаковать. Повторное нажатие — слезть. Перезарядка начинается, когда он слез.',
         free: h => !!h.ride,
         cast(h, p) {
           if (h.ride) { ashOff(h); return { cd: this.cd * 100 / (100 + h.haste) }; }
           const a = p.unit; if (!a || a === h || a.kind !== 'hero' || a.ride) { if (h === G.player) UI.msg('Наведите на союзного героя'); return false; }
-          h.ride = { a, until: G.time + 10, fx: FX.aura(a, ASH.grn, 10, a.radius + 0.7, 'ring', 2) }; addBuff(h, { id: 'ride', dur: 10, invuln: true });
+          const rd = LV(h, 0, [6, 8, 10, 12]); h.ride = { a, until: G.time + rd, fx: FX.aura(a, ASH.grn, rd, a.radius + 0.7, 'ring', 2) }; addBuff(h, { id: 'ride', dur: rd, invuln: true });
           ashSmoke(h.x, 1, h.z, 1.3, 6, 0.5); FX.beam(h.x, h.z, a.x, a.z, { color: ASH.c, w: 0.6, life: 0.25 }); h.x = a.x; h.z = a.z; ashSmoke(a.x, a.height, a.z, 1, 5, 0.5); ashEmbers(a.x, a.height + 0.5, a.z, 8); SFX.at('flap', a.x, a.z, 0.6); SFX.at('ember', a.x, a.z, 0.4); SFX.at('heal', a.x, a.z, 0.35);
           return { cd: 0.7 };
         }
@@ -3163,13 +3163,13 @@ HEROES.push(
       },
       {
         key: 'E', name: 'Шаг в будущее', icon: 'akistep', cd: 13, cost: 45, range: 7, ind: { type: 'line', w: 1.4 }, lock: 0, ai: { t: 'gap', escape: true },
-        desc: 'Демон будущего показывает, куда шагнуть: рывок на 7, и следующие 2 сек Акито уклоняется от всех атак без исключения. Первая атака после рывка критическая (+80% урона).',
+        desc: 'Демон будущего показывает, куда шагнуть: рывок на 7, и следующие 1.4 / 1.7 / 2 / 2.3 сек Акито уклоняется от всех атак без исключения. Первая атака после рывка критическая (+50 / 65 / 80 / 95% урона).',
         cast(h, p) {
           const x0 = h.x, z0 = h.z; SFX.at('blink', h.x, h.z, 0.7); SFX.at('dash', h.x, h.z, 0.5); dshGhost(h, AKI.fut, 0.5, 0.45); FX.ring(h.x, h.z, { r0: 2, r1: 0.4, color: AKI.fut, life: 0.25, tex: 'ringThin' });
           let n = 0;
           dashTo(h, p.x, p.z, 40, { ribbon: AKI.fut, trail: u => { if (++n % 3 === 0) dshGhost(u, AKI.fut, 0.3, 0.3); },
             onEnd: u => {
-              u.foreT = G.time + 2; u.atkCd = Math.min(u.atkCd, 0.1); const b = addBuff(u, { id: 'foresight', dur: 2, onHit: (q, t, bf) => { if (bf.used) return 0; bf.used = true; if (FX.near(t.x, t.z, 45)) { FX.text(t.x, t.height + 1, t.z, 'ПРЕДВИДЕЛ', '#b8e6ff', 15); FX.glow(t.x, 1.4, t.z, 3, AKI.fut, 0.2, 'star'); } SFX.at('crit', t.x, t.z, 0.7); return q.ad * 0.8; } });
+              const fd = LV(u, 2, [1.4, 1.7, 2, 2.3]); u.foreT = G.time + fd; u.atkCd = Math.min(u.atkCd, 0.1); const b = addBuff(u, { id: 'foresight', dur: fd, onHit: (q, t, bf) => { if (bf.used) return 0; bf.used = true; if (FX.near(t.x, t.z, 45)) { FX.text(t.x, t.height + 1, t.z, 'ПРЕДВИДЕЛ', '#b8e6ff', 15); FX.glow(t.x, 1.4, t.z, 3, AKI.fut, 0.2, 'star'); } SFX.at('crit', t.x, t.z, 0.7); return q.ad * LV(q, 2, [0.5, 0.65, 0.8, 0.95]); } });
               if (b) b.fx = FX.aura(u, AKI.fut, 2, u.radius + 0.6, 'ringThin', 6); FX.ring(u.x, u.z, { r0: 0.4, r1: 2.4, color: AKI.fut, life: 0.3, tex: 'shock' }); FX.beam(x0, z0, u.x, u.z, { color: AKI.fut, w: 0.3, life: 0.3, y: 1.3 });
             } });
         }

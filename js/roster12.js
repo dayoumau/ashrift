@@ -166,7 +166,7 @@ function lumQAI(h, mode, tgt, nf, ab) {
 const AZZ_DK = { bulk: 1.35, h: 1.08, scale: 1.45, c1: 0x2c2832, c2: 0x1c1a22, c3: 0x3a1418, metal: 0x55525e, glow: 0xff2a2a, head: 'dknight', chest: 'plate', sh: 'spike', legs: 'greaves', weapon: 'flamberge', wc: 'melee', cape: 0x3a0a10 };
 function azKnight(h, x, z) {
   if (h.knight && h.knight.alive) kill(h.knight, null);
-  const lv = h.level, hp = 620 + lv * 72 + h.ap * 1.5, ad = 30 + lv * 4.2 + h.ap * 0.22, q = NAV.nearest(x, z);
+  const lv = h.level * 0.4 + abEff(h) * 0.6, hp = 620 + lv * 72 + h.ap * 1.5, ad = 30 + lv * 4.2 + h.ap * 0.22, q = NAV.nearest(x, z);
   const u = makeUnit({ kind: 'summon', owner: h, team: h.team, x: q.x, z: q.z, radius: 1.05, maxHp: hp, bAd: ad, bDef: 30 + lv * 2, bAs: 0.78, bMs: 8.8, range: 2.9, pcol: 0xff2a2a, name: 'Рыцарь смерти', facing: h.facing, until: G.time + 15, riseT: G.time, wdT: G.time, wdX: q.x, wdZ: q.z, path: null, think: 0.6, undying: true });
   u.onUndying = k => { FX.text(k.x, k.height + 1, k.z, 'Не падёт!', '#ff6a5e', 16); SFX.at('necro', k.x, k.z, 0.6); SFX.at('mace', k.x, k.z, 0.5); addBuff(k, { id: 'dkrage', dur: 4, as: 0.5, ms: 0.15 }); if (FX.near(k.x, k.z, 50)) { FX.ring(k.x, k.z, { r0: 0.5, r1: 3, color: 0xff2a2a, life: 0.4, tex: 'shock' }); FX.flame(k.x, 1.5, k.z, { n: 10, color: 0xff3a2a, color2: 0x3a0505, rad: 0.6 }); } };
   u.rig = buildHero(AZZ_DK, TEAM_COL[h.team]); placeRig(u); u.height = u.rig.height || 3; u.yOff = -2.4; h.knight = u;
@@ -317,7 +317,7 @@ HEROES.push(
       },
       {
         key: 'W', name: 'Рыцарь смерти', icon: 'azzknight', cd: 22, cost: 90, range: 5, ind: { type: 'circle', r: 1.5 }, anim: 'arise', animDur: 0.6, lock: 0.3, ai: { t: 'point', rad: 3, delay: 0.5 },
-        desc: 'Аззар поднимает из земли рыцаря смерти (до 5) на 15 сек: огромный, в чёрных латах, с волнистым мечом и башенным щитом. Поднявшись, рыцарь ревёт — враги в радиусе 3.5 на 1.1 сек обязаны бить его. Рыцарь переживает один смертельный удар: остаётся с 1 здоровья и звереет. Новый рыцарь заменяет прежнего.',
+        desc: 'Аззар поднимает из земли рыцаря смерти (до 5) на 15 сек: огромный, в чёрных латах, с волнистым мечом и башенным щитом. Поднявшись, рыцарь ревёт — враги в радиусе 3.5 на 1.1 сек обязаны бить его. Рыцарь переживает один смертельный удар: остаётся с 1 здоровья и звереет. Новый рыцарь заменяет прежнего. С каждым уровнем умения рыцарь крепче и бьёт сильнее.',
         cast(h, p) { azKnight(h, p.x, p.z); }
       },
       {

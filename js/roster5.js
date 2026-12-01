@@ -259,13 +259,13 @@ HEROES.push(
         }
       },
       {
-        key: 'E', name: 'Обмен тенями', icon: 'jinswap', cd: 12, cost: 40, range: 70, noReach: true, global: true, ind: { type: 'circle', r: 1.5 }, lock: 0, ai: { t: 'gap', escape: true },
-        desc: 'Сун Джину меняется местами со своей тенью — где бы та ни была (укажите место рядом с тенью, можно по мини-карте). Если теней нет или рядом с указанным местом ни одной, он просто проходит сквозь тьму на 6. Атака после обмена готова сразу.',
+        key: 'E', name: 'Обмен тенями', icon: 'jinswap', cd: 12, cdLv: [15, 13.5, 12, 10.5], cost: 40, range: 70, noReach: true, global: true, ind: { type: 'circle', r: 1.5 }, lock: 0, ai: { t: 'gap', escape: true },
+        desc: 'Сун Джину меняется местами со своей тенью — где бы та ни была (укажите место рядом с тенью, можно по мини-карте). Если теней нет или рядом с указанным местом ни одной, он просто проходит сквозь тьму на 5 / 6 / 7 / 8. Атака после обмена готова сразу. Перезарядка 15 / 13.5 / 12 / 10.5 сек.',
         cast(h, p) {
           let best = null, bd = 12; for (const s of h.shadows || []) if (s.alive && s.riseT === undefined) { const d = dist(s.x, s.z, p.x, p.z); if (d < bd) { bd = d; best = s; } }
           const x0 = h.x, z0 = h.z;
           if (best) { const bx = best.x, bz = best.z; blink(h, bx, bz); best.x = x0; best.z = z0; best.path = null; jinFade(best); }
-          else { const d = Math.min(6, dist(h.x, h.z, p.x, p.z)); blink(h, h.x + Math.sin(p.dir) * d, h.z + Math.cos(p.dir) * d); }
+          else { const d = Math.min(LV(h, 2, [5, 6, 7, 8]), dist(h.x, h.z, p.x, p.z)); blink(h, h.x + Math.sin(p.dir) * d, h.z + Math.cos(p.dir) * d); }
           h.facing = p.dir; h.atkCd = 0; if (h === G.player) G.camSnap = true; SFX.at('blink', x0, z0, 0.7); SFX.at('ghost', h.x, h.z, 0.5); SFX.at('dark', h.x, h.z, 0.4);
           for (const [x, z] of [[x0, z0], [h.x, h.z]]) if (FX.near(x, z, 55)) { FX.burst(x, 0.8, z, { smoke: true, n: 10, color: 0x1c0a30, color2: 0x05020a, speed: [0.5, 2.5], life: [0.5, 0.9], size: [0.8, 1.8], up: 1.5, rad: 0.6, a: 0.65 }); FX.implode(x, 1.2, z, 2.2, { n: 10, color: JNW.pale, color2: JNW.c, life: 0.22, streak: true }); FX.ring(x, z, { r0: 2.2, r1: 0.3, color: JNW.c, life: 0.3, tex: 'ringThin' }); }
         }
@@ -343,7 +343,7 @@ HEROES.push(
       },
       {
         key: 'E', name: 'Магнитный рывок', icon: 'misdash', cd: 12, cost: 45, range: 8, ind: { type: 'line', w: 1.2 }, lock: 0, ai: { t: 'escape', kite: true },
-        desc: 'Мисака притягивает себя магнитом на 8 — по стенам и над ними. Следующая атака в течение 3 сек — малый рейлган: +60% урона и луч на 7 за целью, задевающий всех на нём (половина урона).',
+        desc: 'Мисака притягивает себя магнитом на 8 — по стенам и над ними. Следующая атака в течение 3 сек — малый рейлган: +40 / 55 / 70 / 85% урона и луч на 7 за целью, задевающий всех на нём (половина урона).',
         cast(h, p) {
           SFX.at('dash', h.x, h.z, 0.7); SFX.at('zap', h.x, h.z, 0.6); SFX.at('servo', h.x, h.z, 0.35);
           dashTo(h, p.x, p.z, 34, { fly: true, arc: 1.2, ribbon: MIS.c, trail: u => { if (FX.near(u.x, u.z, 45) && Math.random() < 0.5) FX.bolt(u.x, 1.2 + (u.yOff || 0), u.z, u.x + rand(-1.5, 1.5), rand(0.2, 2), u.z + rand(-1.5, 1.5), { color: MIS.c, w: 0.25, life: 0.1, jag: 0.3, fork: false }); },
@@ -351,8 +351,8 @@ HEROES.push(
               if (FX.near(u.x, u.z, 45)) { FX.ring(u.x, u.z, { r0: 0.3, r1: 2.4, color: MIS.c, life: 0.3, tex: 'shock' }); FX.arcs(u.x, 1, u.z, 1.8, 3, MIS.c); }
               addBuff(u, { id: 'misamp', dur: 3, onHit: (s, t, bf) => {
                 if (bf.used) return 0; bf.used = true; bf.dead = true; const a = angTo(s.x, s.z, t.x, t.z);
-                after(0.01, () => { for (const e of stripHits(s, t.x, t.z, a, 7, 0.7)) if (e !== t) damage(s, e, s.ad * 0.8, 0, { dot: true }); misRail(t.x - Math.sin(a) * 0.5, t.z - Math.cos(a) * 0.5, a, 7.5, false); SFX.at('railgun', t.x, t.z, 0.55); });
-                return s.ad * 0.6;
+                after(0.01, () => { for (const e of stripHits(s, t.x, t.z, a, 7, 0.7)) if (e !== t) damage(s, e, s.ad * (1 + LV(s, 2, [0.4, 0.55, 0.7, 0.85])) * 0.5, 0, { dot: true }); misRail(t.x - Math.sin(a) * 0.5, t.z - Math.cos(a) * 0.5, a, 7.5, false); SFX.at('railgun', t.x, t.z, 0.55); });
+                return s.ad * LV(s, 2, [0.4, 0.55, 0.7, 0.85]);
               } });
             } });
         }

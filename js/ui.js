@@ -276,7 +276,7 @@ const UI = {
       <div class="bars">${def.bars.map((v, i) => `<span>${bl[i]}</span><span class="t"><i style="width:${v * 20}%"></i></span>`).join('')}</div>
       <div class="recb"><span>Рекомендуемая сборка (подробно — во вкладке «Предметы»)</span><div>${build.map(b => `<img src="${iconURL(ITEM[b].icon, CAT_COL[ITEM[b].cat])}" alt="${ITEM[b].name}" title="${ITEM[b].name}" style="border-bottom-color:${css(CAT_COL[ITEM[b].cat])}">`).join('')}</div></div>`;
     const inn = def.innate ? `<div class="ab"><img src="${iconURL(def.innate.icon, col)}" alt=""><div><h4><kbd>★</kbd>${def.innate.name}<small>врождённая · действует всегда</small></h4><p>${def.innate.desc}</p></div></div>` : '';
-    const abl = (list, c) => list.map((a, i) => a ? `<div class="ab"><img src="${iconURL(a.icon, a.iconCol || c)}" alt=""><div><h4><kbd data-k="${keys[i]}">${kl(keys[i])}</kbd>${a.name}<small>${i === 3 ? 'ультимейт · с 6 ур. · ' : ''}${a.passive ? 'пассивная' : (a.toggle ? 'включается и выключается' : a.cd + ' сек · ' + (a.costText || a.cost + ' маны'))}</small></h4><p>${a.desc}</p>${a.passive ? '' : abNumsHTML(a, i)}</div></div>` : '').join('');
+    const abl = (list, c) => list.map((a, i) => a ? `<div class="ab"><img src="${iconURL(a.icon, a.iconCol || c)}" alt=""><div><h4><kbd data-k="${keys[i]}">${kl(keys[i])}</kbd>${a.name}<small>${i === 3 ? 'ультимейт · с 6 ур. · ' : ''}${a.passive ? 'пассивная' : (a.toggle ? 'включается и выключается' : (a.cdLv ? a.cdLv.join(' / ') : a.cd) + ' сек · ' + (a.costText || a.cost + ' маны'))}</small></h4><p>${a.desc}</p>${a.passive ? '' : abNumsHTML(a, i)}</div></div>` : '').join('');
     const sub = (t, c) => `<div class="abhd" style="color:${css(c)}">${t}</div>`;   // a hero of two (the twins): both kits, each under its own name
     $('dabl').innerHTML = inn + (def.alt ? sub(def.altNames[0], col) + abl(def.abilities, col) + sub(def.altNames[1], def.pal.glow) + abl(def.alt, def.pal.glow) : abl(def.abilities, col));
     $('gohero').innerHTML = `Герой: <b style="color:${css(col)}">${def.name}</b>`;
@@ -328,10 +328,10 @@ const UI = {
   },
   // tooltip of an ability slot: current level and what the next one needs
   abTip(P, i) {
-    const a = P.def.abilities[i], lv = P.al[i], mx = abMax(i), kind = a.passive ? 'пассивная' : (a.toggle ? 'включается и выключается' : a.cd + ' сек · ' + (a.costText || a.cost + ' маны'));
+    const a = P.def.abilities[i], lv = P.al[i], mx = abMax(i), kind = a.passive ? 'пассивная' : (a.toggle ? 'включается и выключается' : abCd(P, i) + ' сек · ' + (a.costText || a.cost + ' маны'));
     const nx = lv >= mx ? 'Максимальный уровень' : (P.level >= abReq(i, lv + 1) ? (P.sp > 0 ? 'Можно повысить: Shift+' + kl('qwer'[i]) : 'Повышается за очко умений') : 'Следующий уровень — с ' + abReq(i, lv + 1) + ' уровня героя');
     const nums = a.passive ? '' : abNumsHTML(a, i, P), more = nums ? (this.alt ? nums : '<small style="display:block;margin-top:5px;color:#8fb0d8">Зажмите Alt — числа умения по уровням</small>') : '';
-    return `<b>${a.name}</b><small>Уровень ${lv} из ${mx} · ${kind}</small>${a.desc}${more}<small style="display:block;margin-top:5px">${nx}</small>`;
+    return `<b>${a.name}</b><small>Уровень ${lv} из ${mx} · ${kind}</small>${abDescLv(a.desc, lv, mx)}${more}<small style="display:block;margin-top:5px">${nx}</small>`;
   },
   // Alt held or released: the ability tooltip under the cursor is rebuilt on the spot
   setAlt(on) { on = !!on; if (this.alt === on) return; this.alt = on; const q = this.tipAb; if (q && G.player && G.state === 'play' && !$('tip').hidden) this.tip({ currentTarget: q.el }, this.abTip(G.player, q.i)); },
@@ -502,7 +502,7 @@ const UI = {
       const el = $('ab' + i), lv = P.al[i]; el.classList.toggle('canlvl', canLearn(P, i));
       if (this.lastAl[i] !== lv) { this.lastAl[i] = lv; const pp = el.children[5].children; for (let k = 0; k < pp.length; k++) pp[k].classList.toggle('on', k < lv); }
       if (a.passive) { el.classList.toggle('lock', !lv); el.children[2].textContent = a.count ? (a.count(P) || '') : ''; continue; }
-      const cd = P.cd[i], lock = !lv, full = a.cd * 100 / (100 + P.haste), free = a.free ? a.free(P) : false, poor = !free && P.mana < a.cost;
+      const cd = P.cd[i], lock = !lv, full = abCd(P, i) * 100 / (100 + P.haste), free = a.free ? a.free(P) : false, poor = !free && P.mana < a.cost;
       el.children[1].style.height = (cd > 0 ? clamp(cd / full, 0, 1) * 100 : 0) + '%'; el.children[2].textContent = lock ? '' : (cd > 0 ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '');
       el.classList.toggle('lock', lock); el.classList.toggle('nomana', !lock && cd <= 0 && poor); el.classList.toggle('ready', !lock && cd <= 0 && !poor); el.classList.toggle('aim', G.aim === i); el.classList.toggle('again', !!free || !!(a.active && a.active(P)));
       if (this.lastCd[i] > 0 && cd <= 0) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
@@ -590,19 +590,21 @@ const UI = {
 const _abRe = /(?:([A-Za-z_]\w*)\s*=\s*)?\bD\(\s*[A-Za-z_]\w*\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?(?:,\s*([\d.]+)\s*)?\)/g;
 function abScan(src, out) { let m; _abRe.lastIndex = 0; while ((m = _abRe.exec(src))) { const e = { v: (m[1] || '').toLowerCase(), base: +m[2], per: +m[3], ad: +(m[4] || 0), ap: +(m[5] || 0) }; if (!out.some(o => o.base === e.base && o.per === e.per && o.ad === e.ad && o.ap === e.ap)) out.push(e); } }
 function abNums(ab) {
-  if (ab._nums) return ab._nums; const out = [], src = ab.cast ? String(ab.cast) : ''; abScan(src, out);
+  if (ab._nums) return ab._nums; const out = [], src = ab.cast ? String(ab.cast) : ''; abScan(src, out); for (const n of ab.numsFrom || []) if (typeof window[n] === 'function') abScan(String(window[n]), out);   // numsFrom: functions where the ability keeps its numbers when its own cast does not
   if (!out.length) { const seen = new Set(), re = /\b([a-z][A-Za-z0-9_]{3,})\s*\(/g; let m; while ((m = re.exec(src)) && seen.size < 6) { const fn = window[m[1]]; if (typeof fn !== 'function' || seen.has(m[1])) continue; seen.add(m[1]); abScan(String(fn), out); } }
   // a number stored under a telling name is a shield or a heal; the first nameless one is the ability's damage, any further nameless ones are «the strength of an effect»
   out.forEach((e, k) => { e.label = /^(sh|shield|cs|gs|sb|ward|bar)/.test(e.v) ? 'Щит' : (/heal|^hl|mend|regen|^cure/.test(e.v) ? 'Лечение' : (!e.v && k > 0 ? 'Сила эффекта' : 'Урон')); });
   return (ab._nums = out.slice(0, 5));
 }
+// «6 / 8 / 10 / 12» in a description is a value per ability level: the current one is lit
+function abDescLv(desc, lv, mx) { if (!lv) return desc; return desc.replace(/\d+(?:\.\d+)?(?: \/ \d+(?:\.\d+)?)+/g, m => { const p = m.split(' / '); if (p.length !== mx) return m; p[lv - 1] = '<b style="color:#ecc56f">' + p[lv - 1] + '</b>'; return p.join(' / '); }); }
 function abNumsHTML(ab, i, P) {
   const L = abNums(ab); if (!L.length) return ''; const mx = abMax(i), lv = P ? P.al[i] : 0, eff = k => (i === 3 ? 6 + (k - 1) * 4.5 : 1 + (k - 1) * 14 / 3), K = P ? (DMG_K[P.def.id] || 1) : 1, cnt = {};
   const rows = L.map(e => {
     cnt[e.label] = (cnt[e.label] || 0) + 1; const name = e.label + (cnt[e.label] > 1 ? ' ' + cnt[e.label] : ''), vals = [];
-    for (let k = 1; k <= mx; k++) { const v = Math.round((e.base + e.per * (eff(k) - 1) + (P ? e.ad * P.ad + e.ap * P.ap : 0)) * (P && e.label !== 'Щит' && e.label !== 'Лечение' ? K : 1)); vals.push(P && k === lv ? '<b style="color:#ecc56f">' + v + '</b>' : String(v)); }
-    const sc = [e.ad ? Math.round(e.ad * 100) + '% атаки' : '', e.ap ? Math.round(e.ap * 100) + '% силы умений' : ''].filter(Boolean).join(' и ');
-    return '<div style="display:flex;gap:8px;font-size:12px;line-height:1.5"><i style="color:#8fb0d8;font-style:normal;min-width:74px">' + name + '</i><span class="num">' + vals.join(' / ') + (sc ? ' <small style="color:#8b94a4">' + (P ? '(из них ' + sc + ')' : '+ ' + sc) + '</small>' : '') + '</span></div>';
+    for (let k = 1; k <= mx; k++) { const v = Math.round((e.base + e.per * (eff(k) - 1) + (P ? (e.ad * P.ad + e.ap * P.ap) * abRk(i, k) : 0)) * (P && e.label !== 'Щит' && e.label !== 'Лечение' ? K : 1)); vals.push(P && k === lv ? '<b style="color:#ecc56f">' + v + '</b>' : String(v)); }
+    const pc = r => { const a = []; for (let k = 1; k <= mx; k++) a.push(Math.round(r * abRk(i, k) * 100)); return a.join(' / ') + '%'; }, sc = [e.ad ? pc(e.ad) + ' атаки' : '', e.ap ? pc(e.ap) + ' силы умений' : ''].filter(Boolean).join(' и ');
+    return '<div style="display:flex;gap:8px;font-size:12px;line-height:1.5"><i style="color:#8fb0d8;font-style:normal;min-width:74px">' + name + '</i><span class="num">' + vals.join(' / ') + (sc ? ' <small style="color:#8b94a4">' + (P ? '(уже с долей: ' + sc + ')' : '+ ' + sc) + '</small>' : '') + '</span></div>';
   }).join('');
   return '<div style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.1)"><small style="display:block;color:#8b94a4;margin-bottom:2px">По уровням умения' + (P ? ' · с вашими атакой и силой умений, до защиты цели' : '') + '</small>' + rows + '</div>';
 }

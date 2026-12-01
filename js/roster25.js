@@ -35,7 +35,7 @@ function razHatred(h, dir) {
   for (const e of enemiesIn(h, h.x, h.z, R + 0.5)) {
     if (e.struct || !inCone(h, e, dir, half, R)) continue;
     const mid = udist(h, e) < 1.6 || Math.abs(angDiff(dir, angTo(h.x, h.z, e.x, e.z))) <= core;
-    damage(h, e, hate * (mid ? 2 : 1), 2, { raw: true });   // true damage, exactly the measure: no multipliers of any kind
+    damage(h, e, Math.round(hate * LV(h, 1, [0.7, 0.8, 0.9, 1])) * (mid ? 2 : 1), 2, { raw: true });   // true damage, exactly the measure: no multipliers of any kind
     if (FX.near(e.x, e.z, 45)) { FX.hit(e.x, e.height * 0.55, e.z, RAZ.c, mid); if (mid) { FX.pillar(e.x, e.z, { r: 0.8, h: 7, color: RAZ.c, life: 0.4, op: 0.5 }); if (typeof akCut === 'function') akCut(e.x, e.height * 0.6, e.z, 3.4, dir - HPI, 1.1, 0.22, RAZ.c, { slit: true }); } }
   }
   if (!FX.near(h.x, h.z, 60)) return;
@@ -52,9 +52,9 @@ function razHatred(h, dir) {
 function razHuntEnd(h, hit) {
   const H = h.rzHunt; if (!H) return; h.rzHunt = null; h.unstop = 0; for (const b of h.buffs) if (b.id === 'rzhunt') b.dead = true; for (const e of H.fx) if (e) e.dead = true;
   h.order = null; h.path = null; const t = H.t;
-  if (!hit) { h.cd[3] = Math.min(h.cd[3], h.def.abilities[3].cd * 0.5); return; }   // the quarry died or got away: half the cooldown back
+  if (!hit) { h.cd[3] = Math.min(h.cd[3], abCd(h, 3) * 0.5); return; }   // the quarry died or got away: half the cooldown back
   h.facing = angTo(h.x, h.z, t.x, t.z); h.anim.castT = h.anim.castDur = 0.5; h.anim.castType = 'slam'; h.castLock = 0.25;
-  stun(h, t, 2.0); damage(h, t, t.maxHp * 0.2, 2, { raw: true }); razHate(h, 200);
+  stun(h, t, 2.0); damage(h, t, t.maxHp * LV(h, 3, [0.14, 0.17, 0.2]), 2, { raw: true }); razHate(h, LV(h, 3, [120, 160, 200]));
   SFX.at('quake', t.x, t.z, 0.9); SFX.at('bigboom', t.x, t.z, 0.8); SFX.at('roar', h.x, h.z, 0.7);
   if (!FX.near(t.x, t.z, 65)) return;
   FX.explosion(t.x, t.z, 2.5, RAZ.c, { color2: RAZ.deep }); FX.ring(t.x, t.z, { r0: 0.5, r1: 6, color: RAZ.c, life: 0.5, tex: 'ringThin' }); FX.ring(t.x, t.z, { r0: 0.4, r1: 4, color: RAZ.deep, life: 0.5, tex: 'shock', op: 0.5 });
@@ -109,22 +109,22 @@ HEROES.push(
         cast(h, p) { razSpear(h, p.dir, D(h, 70, 20, 0.6, 0)); }
       },
       {
-        key: 'W', name: 'Ненависть', icon: 'rzw', cd: 10, cost: 40, range: 6.5, noReach: true, ind: { type: 'cone', r: 6.5 }, anim: 'thrust', animDur: 0.4, lock: 0.3, ai: { t: 'fn', fn: razHateAI },
-        desc: 'Рааз выплёскивает всю накопленную ненависть ударом перед собой (конус до 6.5). Враги по краям получают <b>чистый урон, равный ненависти</b>, а те, кто оказался в середине удара, — <b>вдвое больший</b>. Мера после этого пуста. Без ненависти умение не применяется.',
+        key: 'W', name: 'Ненависть', icon: 'rzw', cd: 10, cdLv: [13, 12, 11, 10], cost: 40, range: 6.5, noReach: true, ind: { type: 'cone', r: 6.5 }, anim: 'thrust', animDur: 0.4, lock: 0.3, ai: { t: 'fn', fn: razHateAI },
+        desc: 'Рааз выплёскивает всю накопленную ненависть ударом перед собой (конус до 6.5). Враги по краям получают <b>чистый урон: 70 / 80 / 90 / 100% ненависти</b>, а те, кто оказался в середине удара, — <b>вдвое больший</b>. Мера после этого пуста. Без ненависти умение не применяется. Перезарядка 13 / 12 / 11 / 10 сек.',
         cast(h, p) { if ((h.rzHate || 0) < 20) { if (h === G.player && !h.ai) { UI.msg('Мало ненависти: её дают полученные раны'); SFX.play('deny'); } return false; } razHatred(h, p.dir); }
       },
       {
-        key: 'E', name: 'Агрессия воина', icon: 'rze', cd: 14, cost: 40, range: 0, ind: { type: 'self', r: 2 }, anim: 'roar', animDur: 0.4, lock: 0, ai: { t: 'fn', fn: razRageAI }, active: h => h.rzRageT > G.time,
-        desc: '3 сек Рааза нельзя замедлить, и он бегает на 50% быстрее. Пока действует «Агрессия», ненависть не копится.',
+        key: 'E', name: 'Агрессия воина', icon: 'rze', cd: 14, cdLv: [17, 16, 15, 14], cost: 40, range: 0, ind: { type: 'self', r: 2 }, anim: 'roar', animDur: 0.4, lock: 0, ai: { t: 'fn', fn: razRageAI }, active: h => h.rzRageT > G.time,
+        desc: '3 сек Рааза нельзя замедлить, и он бегает на 35 / 40 / 45 / 50% быстрее. Пока действует «Агрессия», ненависть не копится. Перезарядка 17 / 16 / 15 / 14 сек.',
         cast(h) {
-          h.rzRageT = G.time + 3; for (const b of h.buffs) if (b.slow) b.dead = true; const b = addBuff(h, { id: 'rzrage', dur: 3, ms: 0.5, src: h });
+          h.rzRageT = G.time + 3; for (const b of h.buffs) if (b.slow) b.dead = true; const b = addBuff(h, { id: 'rzrage', dur: 3, ms: LV(h, 2, [0.35, 0.4, 0.45, 0.5]), src: h });
           SFX.at('roar', h.x, h.z, 0.7); SFX.at('dash', h.x, h.z, 0.4);
           if (b && FX.near(h.x, h.z, 55)) { b.fx = FX.aura(h, RAZ.c, 3, 1.4, 'ringThin', 7); FX.ring(h.x, h.z, { r0: 0.4, r1: 3.2, color: RAZ.c, life: 0.4, tex: 'ringThin' }); FX.ring(h.x, h.z, { r0: 0.3, r1: 2.4, color: RAZ.deep, life: 0.4, tex: 'shock', op: 0.5 }); razEmbers(h.x, 0.8, h.z, 14, 1.2); FX.light(h.x, 2, h.z, RAZ.c, 1.6, 10, 0.4); }
         }
       },
       {
-        key: 'R', name: 'В поисках сражений', icon: 'rzr', cd: 120, cost: 100, range: 0, global: true, ind: { type: 'target', hero: true }, anim: 'charge', animDur: 0.5, lock: 0, ai: { t: 'fn', fn: razHuntAI, fnUlt: true, ult: true },
-        desc: '<b>Глобальное.</b> Рааз выбирает любого вражеского героя на карте — на поле или на мини-карте — и бежит к нему в 2.6 раза быстрее обычного (до 14 сек). В пути он не получает урона, и его нельзя ни оглушить, ни замедлить. Добежав, он оглушает жертву на 2 сек, наносит ей чистый урон в 20% её максимального здоровья и получает 200 ненависти. Если жертва погибла раньше, половина перезарядки возвращается.',
+        key: 'R', name: 'В поисках сражений', icon: 'rzr', cd: 120, cdLv: [150, 135, 120], cost: 100, range: 0, global: true, ind: { type: 'target', hero: true }, anim: 'charge', animDur: 0.5, lock: 0, ai: { t: 'fn', fn: razHuntAI, fnUlt: true, ult: true },
+        desc: '<b>Глобальное.</b> Рааз выбирает любого вражеского героя на карте — на поле или на мини-карте — и бежит к нему в 2.6 раза быстрее обычного (до 14 сек). В пути он не получает урона, и его нельзя ни оглушить, ни замедлить. Добежав, он оглушает жертву на 2 сек, наносит ей чистый урон в 14 / 17 / 20% её максимального здоровья и получает 120 / 160 / 200 ненависти. Если жертва погибла раньше, половина перезарядки возвращается. Перезарядка 150 / 135 / 120 сек.',
         cast(h, p) { const t = p.unit; if (!t || t.kind !== 'hero' || h.rzHunt) return false; razHunt(h, t); }
       }
     ]

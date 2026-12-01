@@ -163,10 +163,10 @@ HEROES.push(
       },
       {
         key: 'W', name: 'Шаг ветра', icon: 'tgstep', cd: 11, cost: 40, range: 5.5, ind: { type: 'circle', r: 0.8 }, anim: 'roll', animDur: 0.32, lock: 0, ai: { t: 'escape', kite: true },
-        desc: 'Тайга рывком уходит к точке (до 5.5) порывом ветра. Следующие 3 атаки — заряженные стрелы, первая готова сразу, а 4 сек скорость атаки выше на 40%.',
+        desc: 'Тайга рывком уходит к точке (до 5.5) порывом ветра. Следующие 3 атаки — заряженные стрелы, первая готова сразу, а 4 сек скорость атаки выше на 25 / 33 / 42 / 50%.',
         cast(h, p) {
           const x0 = h.x, z0 = h.z; dashTo(h, p.x, p.z, 26, { ribbon: TG.c });
-          h.tgCharged = 3; h.atkCd = 0; addBuff(h, { id: 'tgwind', dur: 4, as: 0.4, src: h });
+          h.tgCharged = 3; h.atkCd = 0; addBuff(h, { id: 'tgwind', dur: 4, as: LV(h, 1, [0.25, 0.33, 0.42, 0.5]), src: h });
           SFX.at('dash', h.x, h.z, 0.7); SFX.at('gust', h.x, h.z, 0.6); SFX.at('charge', h.x, h.z, 0.4);
           if (FX.near(x0, z0, 55)) {
             FX.burst(x0, 0.8, z0, { n: 10, color: 0xdff4ff, color2: TG.c, speed: [3, 8], life: [0.25, 0.5], size: [0.4, 0.9], a: 0.5 });

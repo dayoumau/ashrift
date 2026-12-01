@@ -85,13 +85,13 @@ const HEROES = [
       },
       {
         key: 'W', name: 'Шаг в тень', icon: 'vanish', cd: 12, cost: 40, range: 9, ind: { type: 'circle', r: 1.2 }, lock: 0.05, ai: { t: 'gap', escape: true },
-        desc: 'Мгновенно переносится в точку, ускоряется на 2 сек. Следующая атака наносит бонусный урон.',
+        desc: 'Мгновенно переносится в точку и на 2 сек ускоряется на 20 / 27 / 34 / 40%. Следующая атака наносит бонусный урон.',
         cast(h, p) {
           const x0 = h.x, z0 = h.z, bonus = D(h, 36, 7, 0.45);
           FX.explosion(x0, z0, 1.8, 0xc04dff, { el: 'shadow' });
           blink(h, p.x, p.z); FX.beam(x0, z0, h.x, h.z, { color: 0xc04dff, w: 1.6, life: 0.4 }); FX.beam(x0, z0, h.x, h.z, { color: 0xffffff, w: 0.5, life: 0.25 });
           FX.explosion(h.x, h.z, 2, 0xc04dff, { el: 'shadow' }); SFX.at('blink', h.x, h.z, 0.8); SFX.at('dark', h.x, h.z, 0.4);
-          addBuff(h, { id: 'shadowstep', dur: 2, ms: 0.35 });
+          addBuff(h, { id: 'shadowstep', dur: 2, ms: LV(h, 1, [0.2, 0.27, 0.34, 0.4]) });
           addBuff(h, { id: 'shadowstrike', dur: 4, onHit: (u, t, b) => { b.dur = 0; FX.explosion(t.x, t.z, 1.7, 0xc04dff, { el: 'shadow' }); SFX.at('shadowblade', t.x, t.z, 0.7); return bonus; } });
         }
       },
@@ -213,11 +213,11 @@ const HEROES = [
       },
       {
         key: 'W', name: 'Перекат', icon: 'roll', cd: 9, cost: 35, range: 6.5, ind: { type: 'circle', r: 1 }, lock: 0, ai: { t: 'escape', kite: true },
-        desc: 'Короткий рывок. После него +45% скорости атаки на 3.5 сек, а следующая атака бьёт сильнее.',
+        desc: 'Короткий рывок. После него +25 / 33 / 42 / 50% скорости атаки на 3.5 сек, а следующая атака бьёт сильнее.',
         cast(h, p) {
           const bonus = D(h, 20, 4, 0.25); SFX.at('dash', h.x, h.z, 0.6); SFX.at('whoosh', h.x, h.z, 0.5); FX.ring(h.x, h.z, { r1: 2, color: 0x4de3ff, life: 0.3 }); FX.smoke(h.x, h.z, 0.9, 3, 0x26333a);
           dashTo(h, p.x, p.z, 27, { trail: u => FX.sparks(u.x, 0.5, u.z, { n: 1, color: 0x9ff2ff, color2: 0x0a6a9a, speed: [1, 3], life: [0.2, 0.4], grav: -2, w: 0.09 }), onEnd: u => { u.atkCd = Math.min(u.atkCd, 0.1); FX.arcs(u.x, 1, u.z, 1.6, 2, 0x4de3ff); } });
-          addBuff(h, { id: 'tumble', dur: 3.5, as: 0.45 });
+          addBuff(h, { id: 'tumble', dur: 3.5, as: LV(h, 1, [0.25, 0.33, 0.42, 0.5]) });
           addBuff(h, { id: 'tumblehit', dur: 4, onHit: (u, t, b) => { b.dur = 0; FX.hit(t.x, 1.3, t.z, 0xffffff, true); FX.arcs(t.x, 1.2, t.z, 1.8, 3, 0x4de3ff); SFX.at('zap', t.x, t.z, 0.6); return bonus; } });
         }
       },
@@ -331,9 +331,9 @@ const HEROES = [
       },
       {
         key: 'W', name: 'Ярость недр', icon: 'roar', cd: 14, cost: 45, range: 0, ind: { type: 'self', r: 2 }, lock: 0, ai: { t: 'buff' },
-        desc: 'На 5 сек: +40% скорости атаки, +20% скорости, 15% вампиризма и +15 защиты.',
+        desc: 'На 5 сек: +24 / 31 / 38 / 45% скорости атаки, +20% скорости, 8 / 11 / 14 / 17% вампиризма и +8 / 12 / 16 / 20 защиты.',
         cast(h) {
-          const b = addBuff(h, { id: 'fury', dur: 5, as: 0.4, ms: 0.2, ls: 0.15, def: 15 }); b.fx = FX.aura(h, 0x5dffb0, 5, 1.7, 'rune2', 4);
+          const b = addBuff(h, { id: 'fury', dur: 5, as: LV(h, 1, [0.24, 0.31, 0.38, 0.45]), ms: 0.2, ls: LV(h, 1, [0.08, 0.11, 0.14, 0.17]), def: LV(h, 1, [8, 12, 16, 20]) }); b.fx = FX.aura(h, 0x5dffb0, 5, 1.7, 'rune2', 4);
           FX.ring(h.x, h.z, { r1: 4, color: 0x5dffb0, life: 0.45, tex: 'shock' }); FX.pillar(h.x, h.z, { r: 1.6, h: 9, color: 0x5dffb0, life: 0.5 });
           FX.debris(h.x, 0.5, h.z, { glow: true, n: 8, color: 0x9dffd0, speed: [3, 8], up: 10, size: [0.2, 0.45] }); FX.flame(h.x, 1, h.z, { n: 8, color: 0x5dffb0, color2: 0x0a4a2a, size: [1, 2.2], up: 4 }); SFX.at('roar', h.x, h.z, 0.9); SFX.at('stone', h.x, h.z, 0.4);
         }
@@ -560,8 +560,8 @@ const HEROES = [
         }
       },
       {
-        key: 'E', name: 'Ледяная гробница', icon: 'tomb', cd: 30, cost: 40, range: 0, ind: { type: 'self', r: 4.5 }, lock: 1.6, animDur: 1.6, ai: { t: 'panic', hp: 0.32 },
-        desc: 'На 1.6 сек закрывается во льду: неуязвима, но не может действовать. Затем лёд взрывается, замедляя врагов.',
+        key: 'E', name: 'Ледяная гробница', icon: 'tomb', cd: 30, cdLv: [36, 32, 28, 24], cost: 40, range: 0, ind: { type: 'self', r: 4.5 }, lock: 1.6, animDur: 1.6, ai: { t: 'panic', hp: 0.32 },
+        desc: 'На 1.6 сек закрывается во льду: неуязвима, но не может действовать. Затем лёд взрывается, замедляя врагов. Перезарядка 36 / 32 / 28 / 24 сек.',
         cast(h) {
           const dmg = D(h, 48, 7, 0, 0.34); addBuff(h, { id: 'tomb', dur: 1.6, invuln: true }); h.order = null; h.path = null; SFX.at('ice', h.x, h.z, 1); SFX.at('chime', h.x, h.z, 0.4);
           const m = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), FX.mat(null, 0xbfefff, 0.5)); m.add(glowSprite(0xbfefff, 6));
@@ -798,10 +798,10 @@ const HEROES = [
       },
       {
         key: 'W', name: 'Жажда крови', icon: 'bloodthirst', cd: 12, cost: 35, range: 0, ind: { type: 'self', r: 2 }, lock: 0, ai: { t: 'buff' },
-        desc: 'На 5 сек: +35% скорости атаки, каждая атака наносит бонусный урон и лечит Рагну.',
+        desc: 'На 5 сек: +20 / 27 / 34 / 40% скорости атаки, каждая атака наносит бонусный урон и лечит Рагну.',
         cast(h) {
           const bonus = D(h, 10, 2, 0.1), hl = D(h, 8, 1.2, 0.12);
-          const b = addBuff(h, { id: 'bloodlust', dur: 5, as: 0.35, onHit: (u, t) => { heal(u, u, hl * (t.kind === 'hero' ? 1 : 0.5), true); FX.sparks(t.x, 1.3, t.z, { n: 4, color: 0xff8a90, color2: 0x8a0010, speed: [2, 7], life: [0.2, 0.45] }); SFX.at('blood', t.x, t.z, 0.3); return bonus; } });
+          const b = addBuff(h, { id: 'bloodlust', dur: 5, as: LV(h, 1, [0.2, 0.27, 0.34, 0.4]), onHit: (u, t) => { heal(u, u, hl * (t.kind === 'hero' ? 1 : 0.5), true); FX.sparks(t.x, 1.3, t.z, { n: 4, color: 0xff8a90, color2: 0x8a0010, speed: [2, 7], life: [0.2, 0.45] }); SFX.at('blood', t.x, t.z, 0.3); return bonus; } });
           b.fx = FX.aura(h, 0xff3344, 5, 1.6, 'rune2', 5); FX.ring(h.x, h.z, { r1: 3.5, color: 0xff3344, life: 0.4, tex: 'shock' }); FX.flame(h.x, 1, h.z, { n: 10, color: 0xff3344, color2: 0x3a0008, size: [1, 2.2], up: 4 }); SFX.at('heartbeat', h.x, h.z, 0.8); SFX.at('blood', h.x, h.z, 0.6); SFX.at('roar', h.x, h.z, 0.4);
         }
       },
@@ -820,13 +820,13 @@ const HEROES = [
       },
       {
         key: 'R', name: 'Бессмертная ярость', icon: 'fury', cd: 85, cost: 0, range: 0, ind: { type: 'self', r: 2 }, lock: 0, ai: { t: 'panic', hp: 0.35 },
-        desc: '5 сек Рагна не может умереть, атакует быстрее и сильнее. В конце восстанавливает 12% здоровья.',
+        desc: '4 / 5 / 6 сек Рагна не может умереть, атакует на 20 / 30 / 40% быстрее и бьёт на 25 / 40 / 55 сильнее. В конце восстанавливает 10 / 14 / 18% здоровья.',
         cast(h) {
           const c0 = hexRGB(0xff8a90), c1 = hexRGB(0x5a0008);
-          const b = addBuff(h, { id: 'undying', dur: 5, undying: true, as: 0.25, ad: 18 + h.level * 2, ms: 0.15, onEnd: u => { if (!u.alive) return; heal(u, u, u.maxHp * 0.12); FX.heal(u, 0xff3344); FX.ring(u.x, u.z, { r1: 4, color: 0xff3344, life: 0.5, tex: 'shock' }); SFX.at('heartbeat', u.x, u.z, 0.6); SFX.at('heal', u.x, u.z, 0.5); } });
-          b.fx = FX.aura(h, 0xff3344, 5, 2.2, 'swirl', 8); FX.explosion(h.x, h.z, 3.5, 0xff3344, { smoke: false }); FX.pillar(h.x, h.z, { r: 2, h: 16, color: 0xff3344, life: 0.8 }); FX.shock(h.x, h.z, 7, 1, 0.5); FX.punch(0.8); FX.shake(0.5);
+          const dur = LV(h, 3, [4, 5, 6]), b = addBuff(h, { id: 'undying', dur, undying: true, as: LV(h, 3, [0.2, 0.3, 0.4]), ad: LV(h, 3, [25, 40, 55]), ms: 0.15, onEnd: u => { if (!u.alive) return; heal(u, u, u.maxHp * LV(h, 3, [0.1, 0.14, 0.18])); FX.heal(u, 0xff3344); FX.ring(u.x, u.z, { r1: 4, color: 0xff3344, life: 0.5, tex: 'shock' }); SFX.at('heartbeat', u.x, u.z, 0.6); SFX.at('heal', u.x, u.z, 0.5); } });
+          b.fx = FX.aura(h, 0xff3344, dur, 2.2, 'swirl', 8); FX.explosion(h.x, h.z, 3.5, 0xff3344, { smoke: false }); FX.pillar(h.x, h.z, { r: 2, h: 16, color: 0xff3344, life: 0.8 }); FX.shock(h.x, h.z, 7, 1, 0.5); FX.punch(0.8); FX.shake(0.5);
           SFX.at('ultcue', h.x, h.z, 0.7); SFX.at('roar', h.x, h.z, 1); SFX.at('heartbeat', h.x, h.z, 0.8); SFX.at('blood', h.x, h.z, 0.6); let t = 0;
-          G.actors.push({ update(dt) { t += dt; if (!h.alive || t > 5) return false; if (Math.random() < dt * 40) FX.pf.emit(h.x + rand(-0.7, 0.7), rand(0.4, 2.2), h.z + rand(-0.7, 0.7), rand(-0.5, 0.5), rand(2, 5), rand(-0.5, 0.5), rand(0.3, 0.6), 0.9, 1.9, c0, c1, 0, 1, 0.5); return true; } });
+          G.actors.push({ update(dt) { t += dt; if (!h.alive || t > dur) return false; if (Math.random() < dt * 40) FX.pf.emit(h.x + rand(-0.7, 0.7), rand(0.4, 2.2), h.z + rand(-0.7, 0.7), rand(-0.5, 0.5), rand(2, 5), rand(-0.5, 0.5), rand(0.3, 0.6), 0.9, 1.9, c0, c1, 0, 1, 0.5); return true; } });
         }
       }
     ]
@@ -865,12 +865,12 @@ const HEROES = [
         }
       },
       {
-        key: 'E', name: 'Шаг духа', icon: 'spiritstep', cd: 9, cost: 40, range: 7, ind: { type: 'circle', r: 1 }, lock: 0, ai: { t: 'gap', escape: true },
-        desc: 'Рывок в точку и +30% скорости на 1.5 сек.',
+        key: 'E', name: 'Шаг духа', icon: 'spiritstep', cd: 9, cdLv: [11, 10, 9, 8], cost: 40, range: 7, ind: { type: 'circle', r: 1 }, lock: 0, ai: { t: 'gap', escape: true },
+        desc: 'Рывок в точку и +20 / 27 / 33 / 40% скорости на 1.5 сек. Перезарядка 11 / 10 / 9 / 8 сек.',
         cast(h, p) {
           SFX.at('spirit', h.x, h.z, 0.6); SFX.at('dash', h.x, h.z, 0.5); FX.ring(h.x, h.z, { r1: 2, color: 0x9f8cff, life: 0.3 }); FX.flame(h.x, 1, h.z, { n: 6, color: 0xcfc4ff, color2: 0x2a1a7a, size: [0.8, 1.6], up: 1 });
           dashTo(h, p.x, p.z, 34, { trail: u => FX.sparks(u.x, 1, u.z, { n: 1, color: 0xffffff, color2: 0x9f8cff, speed: [0.5, 2], life: [0.25, 0.5], grav: 1, w: 0.09 }), onEnd: u => FX.ring(u.x, u.z, { r1: 2, color: 0x9f8cff, life: 0.3 }) });
-          addBuff(h, { id: 'spirit', dur: 1.5, ms: 0.3 });
+          addBuff(h, { id: 'spirit', dur: 1.5, ms: LV(h, 2, [0.2, 0.27, 0.33, 0.4]) });
         }
       },
       {

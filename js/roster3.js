@@ -465,15 +465,15 @@ HEROES.push(
         }
       },
       {
-        key: 'E', name: 'Рокировка', icon: 'lelcastle', cd: 18, cost: 70, range: 11, ind: { type: 'ally' }, anim: 'castle', animDur: 0.45, lock: 0.1, ai: { t: 'swap' },
-        desc: 'Лелуш меняется местами с союзным героем. С того снимаются замедления и обездвиживание, и 1.5 сек он получает на 25% меньше урона. Спасти друга из окружения — и встать туда самому.',
+        key: 'E', name: 'Рокировка', icon: 'lelcastle', cd: 18, cdLv: [22, 20, 18, 16], cost: 70, range: 11, ind: { type: 'ally' }, anim: 'castle', animDur: 0.45, lock: 0.1, ai: { t: 'swap' },
+        desc: 'Лелуш меняется местами с союзным героем. С того снимаются замедления и обездвиживание, и 1.5 сек он получает на 15 / 20 / 25 / 30% меньше урона. Спасти друга из окружения — и встать туда самому. Перезарядка 22 / 20 / 18 / 16 сек.',
         cast(h, p) {
           const a = p.unit; if (!a || !a.alive || a === h) { if (h === G.player) UI.msg('Укажите союзного героя'); return false; }
           const hx = h.x, hz = h.z, ax = a.x, az = a.z; r3Tex();
           a.dash = null; a.forced = null; if (a.recall > 0) cancelRecall(a);
           blink(h, ax, az); blink(a, hx, hz); h.order = null; if (a.order && a.order.type === 'move') a.order = null; a.path = null;
           for (const b of a.buffs) if (b.slow || b.root) b.dead = true;
-          addBuff(a, { id: 'lelcastle', dur: 1.5, dmgIn: 0.75, src: h });
+          addBuff(a, { id: 'lelcastle', dur: 1.5, dmgIn: LV(h, 2, [0.85, 0.8, 0.75, 0.7]), src: h });
           if (h === G.player || a === G.player) G.camSnap = true;
           SFX.at('blink', hx, hz, 0.7); SFX.at('clack', ax, az, 0.8); SFX.at('flap', ax, az, 0.5);
           for (const [x0, z0, x1, z1] of [[hx, hz, ax, az], [ax, az, hx, hz]]) {
@@ -525,10 +525,10 @@ HEROES.push(
     abilities: [
       {
         key: 'Q', name: 'Клинок к клинку', icon: 'ichblade', cd: 11, cost: 40, range: 0, ind: { type: 'self', r: 3 }, anim: 'cut', animDur: 0.35, lock: 0.05, ai: { t: 'buff' }, noCue: true,
-        desc: 'Ичиго перестаёт бить волнами и идёт врукопашную: 6 сек он атакует Зангецу вблизи, на 45% быстрее и с прибавкой физического урона, а каждый удар рассекает и тех, кто стоит за целью (40% урона).',
+        desc: 'Ичиго перестаёт бить волнами и идёт врукопашную: 6 сек он атакует Зангецу вблизи, на 30 / 38 / 46 / 54% быстрее и с прибавкой физического урона, а каждый удар рассекает и тех, кто стоит за целью (40% урона).',
         cast(h) {
           h.meleeT = G.time + 6; h.range = 2.9; h.atkCd = Math.min(h.atkCd, 0.1); const bonus = D(h, 22, 6, 0.3);
-          const b = addBuff(h, { id: 'ichmelee', dur: 6, as: 0.45, onHit: (u, t) => {
+          const b = addBuff(h, { id: 'ichmelee', dur: 6, as: LV(h, 0, [0.3, 0.38, 0.46, 0.54]), onHit: (u, t) => {
             if (u.range >= 5) return 0; const f = angTo(u.x, u.z, t.x, t.z), hol = u.hollowT > G.time, col = hol ? ICH.red : ICH.c;
             for (const e of enemiesIn(u, t.x + Math.sin(f) * 1.7, t.z + Math.cos(f) * 1.7, 1.7)) if (e !== t) { damage(u, e, u.ad * 0.4, 0, { dot: true }); FX.hit(e.x, 1.2, e.z, col, false); }
             if (FX.near(t.x, t.z, 50)) { FX.slash(t.x + Math.sin(f) * 0.8, t.z + Math.cos(f) * 0.8, f, { r: 2.6, sweep: 1.6, color: col, life: 0.22, y: 1.2, flip: u.anim.alt }); FX.sparks(t.x, 1.3, t.z, { n: 6, color: 0xffffff, color2: col, speed: [4, 10], life: [0.1, 0.25], dir: f, spread: 0.9, w: 0.08 }); }
@@ -539,11 +539,11 @@ HEROES.push(
         }
       },
       {
-        key: 'W', name: 'Сюмпо', icon: 'ichstep', cd: 9, cost: 35, range: 7, ind: { type: 'line', w: 1.2 }, lock: 0, ai: { t: 'gap', escape: true },
-        desc: 'Мгновенный шаг: Ичиго исчезает и возникает в 7 от прежнего места, оставив позади послеобраз. Следующая атака в течение 2 сек наносит на 35% больше урона.',
+        key: 'W', name: 'Сюмпо', icon: 'ichstep', cd: 9, cdLv: [11, 10, 9, 8], cost: 35, range: 7, ind: { type: 'line', w: 1.2 }, lock: 0, ai: { t: 'gap', escape: true },
+        desc: 'Мгновенный шаг: Ичиго исчезает и возникает в 7 от прежнего места, оставив позади послеобраз. Следующая атака в течение 2 сек наносит на 20 / 30 / 40 / 50% больше урона. Перезарядка 11 / 10 / 9 / 8 сек.',
         cast(h, p) {
           const x0 = h.x, z0 = h.z; dshGhost(h, ICH.c, 0.45, 0.45); blink(h, p.x, p.z); h.facing = p.dir;
-          addBuff(h, { id: 'shunpo', dur: 2, onHit: (u, t, bf) => { if (bf.used) return 0; bf.used = true; bf.dead = true; if (FX.near(t.x, t.z, 45)) FX.glow(t.x, 1.4, t.z, 2.8, ICH.c, 0.2, 'star'); return u.ad * 0.35; } });
+          addBuff(h, { id: 'shunpo', dur: 2, onHit: (u, t, bf) => { if (bf.used) return 0; bf.used = true; bf.dead = true; if (FX.near(t.x, t.z, 45)) FX.glow(t.x, 1.4, t.z, 2.8, ICH.c, 0.2, 'star'); return u.ad * LV(u, 1, [0.2, 0.3, 0.4, 0.5]); } });
           SFX.at('dash', x0, z0, 0.7); SFX.at('blink', h.x, h.z, 0.6);
           if (FX.near(x0, z0, 55)) {
             FX.beam(x0, z0, h.x, h.z, { color: ICH.c, w: 0.5, life: 0.18, y: 1.1 }); FX.beam(x0, z0, h.x, h.z, { color: 0xffffff, w: 0.15, life: 0.12, y: 1.4 });
