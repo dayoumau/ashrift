@@ -327,6 +327,8 @@ const SFX = {
       // Kai (the bureau game's own sounds, number for number): the rush of a dash or of the Flow opening, the thump of the Pulse, the Breach let go,
       // a beam hit, the blast at the end of the Breach, a flick of the beam for a basic attack. The running hum of the beam is a live voice in roster22.js
       case 'kdash': N('bandpass', 600, 4200, 0.22, 0.2, 0, 0.8); break;
+      // «Soul reaver» executes: a deep blow, a blade's hiss, one stroke of a bell
+      case 'soulreap': T('sine', 70, 28, 0.7, 0.6); N('highpass', 9000, 1500, 0.2, 0.4, 0, 0.6); T('sawtooth', 200, 40, 0.4, 0.14, 0.02); T('sine', 523, 500, 1.2, 0.09, 0.05); T('sine', 1046, 1040, 0.9, 0.04, 0.05); break;
       // Daigo: steel shutters slamming together
       case 'dgshut': T('sine', 110, 50, 0.25, 0.5); N('bandpass', 2600, 900, 0.18, 0.35, 0, 3); T('square', 420, 380, 0.12, 0.06, 0.01); N('lowpass', 700, 150, 0.3, 0.3, 0.02, 0.7); break;
       // a handful of steel balls leaving the hand

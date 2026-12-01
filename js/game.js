@@ -66,7 +66,7 @@ function telegraph(src, x, z, r, delay, color) { FX.decal(x, z, r, color, delay)
 /* ---------- buffs ---------- */
 function addBuff(u, b) {
   if (!u.alive) return null;
-  if ((u.struct || u.gone) && (b.stun || b.root || b.slow || b.silence || b.blind)) return null;
+  if ((u.struct || u.gone || u.unstop > G.time) && (b.stun || b.root || b.slow || b.silence || b.blind)) return null;   // u.unstop: cannot be stopped until that time
   if (u.boss) { if (b.stun || b.root || b.blind) b.dur *= 0.35; if (b.slow) b.slow *= 0.5; }
   if (u.ten && (b.stun || b.root || b.silence)) b.dur *= 1 - u.ten;
   b.max = b.dur; b.acc = 0; if (b.shield) b.shieldMax = b.shield; if (b.ctx === undefined) b.ctx = DMG_CTX;
@@ -109,7 +109,7 @@ const DMG_K = {
   mora: 1.4, nox: 1.65, morg: 1.4, aisa: 1.65, zar: 1.85, fenris: 1.2, reiji: 1.4, yuki: 1.85, cassius: 1.45, ragna: 1.5,
   toplak: 1.45, groh: 1.55, grimm: 1.45, brand: 1.6, oriel: 1.1, nisa: 1.2, lira: 1.25, hald: 1.25, kolomba: 1.35, kostyan: 1.38,
   shiro: 1.15, kaisei: 1.45, umbra: 1.6, rampage: 1.0, jin: 1.6, hikaru: 1.6, dash: 1.2, tokiko: 1.1, riku: 1.2, ashen: 1.3, chess: 1.7, mei: 1.25,
-  kagari: 1.0, taiga: 0.83, korvin: 0.87, margo: 1.0, miro: 1.0, kai: 0.9, lin: 1.3, kwame: 1.3, agafya: 1.2, akito: 1.1, frieren: 1.15, lelouch: 1.3, ichigo: 1.36, carlotta: 1.22, raul: 1.2, tanya: 0.95, setsuna: 1.25, reiner: 1.0, jinwoo: 1.4, misaka: 1.15, megumin: 1.5, levi: 0.85, zenitsu: 0.9, silas: 1.2, wlad: 1.8, nereya: 1.75, gubert: 1.7, blank: 1.7, reisei: 0.95, lumen: 0.75, azzar: 1.15, akuro: 0.95, seiryu: 1.15, xueying: 1.0, velvet: 1.0, roxa: 0.68, marfa: 1.2, anselm: 1.2, soren: 1.18, sigure: 1.55, daigo: 1.4, hayate: 1.55
+  kagari: 1.0, taiga: 0.83, korvin: 0.87, margo: 1.0, miro: 1.0, kai: 0.9, lin: 1.3, kwame: 1.3, agafya: 1.2, akito: 1.1, frieren: 1.15, lelouch: 1.3, ichigo: 1.36, carlotta: 1.22, raul: 1.2, tanya: 0.95, setsuna: 1.25, reiner: 1.0, jinwoo: 1.4, misaka: 1.15, megumin: 1.5, levi: 0.85, zenitsu: 0.9, silas: 1.2, wlad: 1.8, nereya: 1.75, gubert: 1.7, blank: 1.7, reisei: 0.95, lumen: 0.75, azzar: 1.15, akuro: 0.95, seiryu: 1.15, xueying: 1.0, velvet: 1.0, roxa: 0.68, marfa: 1.2, anselm: 1.2, soren: 1.18, sigure: 1.55, daigo: 1.4, hayate: 1.55, raaz: 0.75
 };
 const HEAL_K = { blank: 1.5, marfa: 3.8, anselm: 2.6, oriel: 1.9, hald: 1.5, nisa: 2.3, lira: 2.8, kolomba: 2.0, ashen: 2.6, chess: 1.8, kagari: 1.5, lin: 3.0, kwame: 1.6, agafya: 2.2, frieren: 1.6, lelouch: 1.7, velvet: 2.0, margo: 1.4 };
 function damage(src, tgt, amt, type, o) {
@@ -150,6 +150,8 @@ function damage(src, tgt, amt, type, o) {
   if (src && src.alive && !tgt.struct && src.kind === 'hero') {
     if (src.def.onDeal) src.def.onDeal(src, tgt, d, o);   // per-hero hook: damage dealt to a unit
     if (src.chill && !o.dot && tgt.hp > 0) chillHit(src, tgt, !!o.basic);
+    if (src.wound && !o.dot && tgt.hp > 0) addBuff(tgt, { id: 'wound', dur: 3, healCut: src.wound, src });   // «Serrated knife»: a lesser cut to healing, no chill
+    if (o.crit && src.critHeal) heal(src, src, d * src.critHeal, true);                                          // «Blood fang»: a critical hit gives some of itself back
     if (o.basic) { if (src.ls > 0) heal(src, src, d * src.ls, true); }
     else {
       if (src.omni) heal(src, src, d * src.omni * (tgt.kind === 'hero' ? 1 : 0.35), true);
@@ -165,6 +167,8 @@ function damage(src, tgt, amt, type, o) {
   if (tgt.lowShield && tgt.hp > 0 && tgt.hp < tgt.maxHp * 0.3 && G.time > (tgt.lsT || 0)) { tgt.lsT = G.time + 60; shield(tgt, tgt, 250 + tgt.maxHp * 0.12, 4, 0xffe9a0); FX.ring(tgt.x, tgt.z, { r1: 4, color: 0xffe9a0, life: 0.5, tex: 'shock' }); }
   // sewn together (Agafya's ultimate): a share of what one of them takes reaches every other one on the same thread
   const sg = tgt.sewG; if (sg && !o.link && d > 0 && G.time < sg.until) for (const m of sg.list) if (m !== tgt && m.alive && m.sewG === sg) { damage(src || sg.src, m, d * sg.share, 2, { dot: true, link: true, raw: true }); if (FX.near(m.x, m.z, 45) && Math.random() < 0.5) FX.hit(m.x, 1.3, m.z, sg.col, false); }
+  // «Soul reaver»: a blow that leaves an enemy under 5% of his health finishes him (shields, the Aegis and whatever keeps him from dying still have their say)
+  if (src && src.execute && !o.exec && tgt.hp > 0 && tgt.hp < tgt.maxHp * src.execute && !tgt.struct && !tgt.boss && !tgt.dummy && src.kind === 'hero' && hostile(src, tgt)) { soulExec(src, tgt); damage(src, tgt, 9999, 2, { raw: true, exec: true }); }
   if (tgt.hp <= 0 && tgt.undying) { tgt.undying = false; tgt.hp = 1; if (tgt.onUndying) tgt.onUndying(tgt); }   // survives one killing blow (the death knight)
   if (tgt.hp <= 0) kill(tgt, src);
   return d;
@@ -216,11 +220,11 @@ function heroDeath(u, src) {
   if (!killer) { let bt = 0; for (const id in u.dmgBy) if (G.time - u.dmgBy[id] < 10 && u.dmgBy[id] > bt) { const hh = G.heroes.find(h => h.id === +id); if (hh) { killer = hh; bt = u.dmgBy[id]; } } }
   const own = !!killer && killer.team === u.team;   // killed by his own side (someone was in a cyberpsychosis): nobody is paid for it
   u.deaths++; if (!own) G.teams[1 - u.team].kills++;
-  const lost = Math.floor(u.gold * 0.1); if (lost > 0) { u.gold -= lost; FX.text(u.x, u.height + 1.4, u.z, '−' + lost + ' з', '#ffcf5a', 15); if (u.isPlayer && typeof UI !== 'undefined') UI.msg('Смерть стоила ' + lost + ' золота (10% от того, что было)'); }   // dying costs a tenth of the gold in the pocket
+  const lost = Math.floor(u.gold * 0.15); if (lost > 0) { u.gold -= lost; FX.text(u.x, u.height + 1.4, u.z, '−' + lost + ' з', '#ffcf5a', 15); if (u.isPlayer && typeof UI !== 'undefined') UI.msg('Смерть стоила ' + lost + ' золота (15% от того, что было)'); }   // dying costs 15% of the gold in the pocket
   if (own) { /* no gold, no experience, no streak */ }
   else if (killer) {
     const feed = Math.max(0.45, 1 - 0.14 * (u.feed || 0));
-    killer.kills++; killer.streak++; killer.feed = 0; addGold(killer, (240 + Math.min(5, u.streak) * 60) * feed, true); gainXp(killer, (70 + u.level * 22) * (0.5 + feed * 0.5));
+    killer.kills++; killer.streak++; killer.feed = 0; addGold(killer, (240 + Math.min(5, u.streak) * 60) * feed + (killer.bounty || 0), true); gainXp(killer, (70 + u.level * 22) * (0.5 + feed * 0.5));
     killer.multiT = G.time - (killer.lastKillT || -99) < 10 ? (killer.multi || 1) + 1 : 1; killer.multi = killer.multiT; killer.lastKillT = G.time;
     for (const id in u.dmgBy) if (G.time - u.dmgBy[id] < 10 && +id !== killer.id) { const a = G.heroes.find(h => h.id === +id); if (a) { a.assists++; addGold(a, 100, true); gainXp(a, 40 + u.level * 12); } }
     // whoever has a buff or a shield of his on the killer at that moment helped too
@@ -229,7 +233,7 @@ function heroDeath(u, src) {
   } else for (const h of G.heroes) if (h.alive && h.team !== u.team && udist(h, u) < 17) gainXp(h, 40 + u.level * 10);
   for (const o of G.heroes) if (o.team !== u.team && o.def.onHeroDeath && (o === killer || (o.alive && udist(o, u) < 14))) o.def.onHeroDeath(o, u);
   REP.kill(u, own ? null : killer);
-  u.streak = 0; u.feed = (u.feed || 0) + 1; u.dmgBy = {}; u.respawnT = 6 + u.level * 1.9; u.order = null; u.path = null; u.recall = 0; u.castLock = 0;
+  u.lastStreak = u.streak; u.streak = 0; u.feed = (u.feed || 0) + 1; u.dmgBy = {}; u.respawnT = 6 + u.level * 1.9; u.order = null; u.path = null; u.recall = 0; u.castLock = 0;
   FX.explosion(u.x, u.z, 2.6, u.pcol); FX.pillar(u.x, u.z, { r: 1.3, h: 15, color: 0xffffff, life: 0.9 });
   if (G.player && (u === G.player || killer === G.player) && FX.near(u.x, u.z, 40)) { FX.hitstop(0.11); FX.punch(0.9); FX.warp('lens', u.x, 1.4, u.z, { r: 6, str: 1.2, life: 0.5 }); }
   FX.burst(u.x, 1, u.z, { n: 24, color: u.pcol, color2: 0xffffff, speed: [0.3, 1.5], life: [0.8, 1.6], size: [0.35, 0.02], up: 5, rad: 1.2, drag: 1 });
@@ -274,7 +278,7 @@ function endGame(winner, core) {
 /* ---------- heroes ---------- */
 function makeHero(def, team, isPlayer) {
   const h = makeUnit({
-    kind: 'hero', def, team, isPlayer: !!isPlayer, name: def.name, radius: 0.9, range: def.stats.range, level: 1, xp: 0, gold: 550, goldTotal: 550, items: [], cd: [0, 0, 0, 0], al: [0, 0, 0, 0], sp: 1, castI: 0, heap: 0,
+    kind: 'hero', def, team, isPlayer: !!isPlayer, name: def.name, radius: 0.9, range: def.stats.range, level: 1, xp: 0, gold: 625, goldTotal: 625, items: [], cd: [0, 0, 0, 0], al: [0, 0, 0, 0], sp: 1, castI: 0, heap: 0,
     kills: 0, deaths: 0, assists: 0, cs: 0, streak: 0, order: null, path: null, pathI: 0, recall: 0, castLock: 0, dash: null, respawnT: 0, dmgBy: {}, pcol: def.look.glow,
     mana: 0, maxMana: 0, haste: 0, inBase: true, thorns: 0, dmgHero: 0, dmgTower: 0, dmgTaken: 0, healDone: 0, icd: {}
   });
@@ -290,7 +294,7 @@ function recalcHero(h) {
   h.maxHp = S.hp + S.hpL * L + I('hp'); h.maxMana = (S.mana + S.manaL * L) * 0.88 + I('mana'); h.bAd = S.ad + S.adL * L + I('ad'); h.bAp = I('ap'); h.bDef = S.def + S.defL * L + I('def');
   h.bAs = S.as * (1 + (S.asL || 0.02) * L + I('as')); h.bMs = S.ms + I('ms'); h.haste = I('haste'); h.bLs = I('ls'); h.thorns = I('thorns');
   h.crit = Math.min(1, I('crit')); h.apen = Math.min(0.6, I('apen')); h.mpen = Math.min(0.6, I('mpen')); h.onhit = I('onhit'); h.slowHit = I('slowHit'); h.structDmg = I('structDmg');
-  h.burn = I('burn'); h.omni = I('omni'); h.hpRegen = I('hpRegen'); h.manaRegen = I('manaRegen'); h.ten = Math.min(0.5, I('ten')); h.goldRate = I('gold'); h.lowShield = I('lowShield') > 0; h.castRange = I('castRange'); h.scrit = Math.min(1, I('scrit')); h.healPow = I('healPow'); h.tithe = Math.min(0.4, I('tithe')); h.chill = Math.min(0.6, I('chill')); h.grace = I('grace') > 0; h.auras = h.items.map(id => ITEM[id]).filter(it => it.aura);
+  h.burn = I('burn'); h.omni = I('omni'); h.hpRegen = I('hpRegen'); h.manaRegen = I('manaRegen'); h.ten = Math.min(0.5, I('ten')); h.goldRate = I('gold'); h.lowShield = I('lowShield') > 0; h.castRange = I('castRange'); h.scrit = Math.min(1, I('scrit')); h.healPow = I('healPow'); h.tithe = Math.min(0.4, I('tithe')); h.chill = Math.min(0.6, I('chill')); h.grace = I('grace') > 0; h.execute = Math.min(0.05, I('execute')); h.bounty = I('bounty'); h.critHeal = Math.min(0.5, I('critHeal')); h.wound = Math.min(0.4, I('wound')); h.auras = h.items.map(id => ITEM[id]).filter(it => it.aura);
   if (h.def.onRecalc) h.def.onRecalc(h);   // a hero who reads his item stats his own way
   h.hp += Math.max(0, h.maxHp - om); h.mana += Math.max(0, h.maxMana - omm);
 }
@@ -442,6 +446,12 @@ function updateHero(h, dt) {
       else if (!h.rooted) { o.rp -= dt; if (o.rp <= 0 || !h.path) { o.rp = 0.3; setMove(h, t.x, t.z); } moveAlong(h, dt); }
       else h.moving = false;
     }
+  } else if (o && o.type === 'cast') {   // an ability aimed at a unit out of reach: walk up to it and cast
+    const t = o.tgt, ab = h.def.abilities[o.i];
+    if (!t || !t.alive || t.gone || !ab || h.cd[o.i] > 0 || h.silenced) { h.order = null; h.path = null; h.moving = false; }
+    else if (udist(h, t) <= abRange(h, ab) + t.radius + 0.3) { h.order = null; h.path = null; h.moving = false; castAbility(h, o.i, { x: t.x, z: t.z, unit: t }); }
+    else if (!h.rooted) { o.rp -= dt; if (o.rp <= 0 || !h.path) { o.rp = 0.25; setMove(h, t.x, t.z); } moveAlong(h, dt); }
+    else h.moving = false;
   } else if (o && o.type === 'move') {
     if (h.rooted) h.moving = false; else if (!moveAlong(h, dt)) h.order = null;
   } else {
@@ -461,7 +471,7 @@ function castAbility(h, i, pt) {
   const ty = ab.ind.type, rng = abRange(h, ab); h.castI = i;
   if (ty === 'target' || ty === 'ally' || ty === 'any' || ty === 'note') {
     unit = pt.unit; if (!unit || !unit.alive) return false;
-    if (ty !== 'note' && udist(h, unit) > rng + unit.radius + 0.6) return false;   // 'note': a name picked from a list, at any distance
+    if (ty !== 'note' && !ab.global && udist(h, unit) > rng + unit.radius + 0.6) return false;   // 'note': a name picked from a list, at any distance
     x = unit.x; z = unit.z; if (ty === 'note') dir = h.facing; else if (unit !== h) dir = angTo(h.x, h.z, x, z);
   } else if (rng && d > rng) { x = h.x + dx / d * rng; z = h.z + dz / d * rng; d = rng; }
   if (ty !== 'self' && ty !== 'note') h.facing = dir;
@@ -557,9 +567,9 @@ function zone(src, o) {
 /* ---------- minions ---------- */
 function spawnMinion(team, lane, type) {
   const L = LANES[lane], s0 = team === 0 ? 15 : L.len - 15, p = lanePoint(L, s0), lv = G.time / 60;
-  const st = type === 'melee' ? { maxHp: 330 + lv * 26, bAd: 15 + lv * 1.6, range: 2.1, gold: 22, xp: 34, radius: 0.75 }
-    : type === 'ranged' ? { maxHp: 220 + lv * 14, bAd: 24 + lv * 1.7, range: 8.5, gold: 17, xp: 26, radius: 0.65 }
-      : { maxHp: 760 + lv * 45, bAd: 42 + lv * 3, range: 9.5, gold: 46, xp: 60, radius: 1.1 };
+  const st = type === 'melee' ? { maxHp: 330 + lv * 26, bAd: 15 + lv * 1.6, range: 2.1, gold: 32, xp: 34, radius: 0.75 }
+    : type === 'ranged' ? { maxHp: 220 + lv * 14, bAd: 24 + lv * 1.7, range: 8.5, gold: 26, xp: 26, radius: 0.65 }
+      : { maxHp: 760 + lv * 45, bAd: 42 + lv * 3, range: 9.5, gold: 66, xp: 60, radius: 1.1 };
   const u = makeUnit(Object.assign({ kind: 'minion', mtype: type, team, lane, off: rand(-3.4, 3.4), x: p.x + rand(-1.5, 1.5), z: p.z + rand(-1.5, 1.5), bAs: type === 'siege' ? 0.55 : 0.8, bMs: 7.2, bDef: type === 'siege' ? 15 : 0, pcol: team === 0 ? 0x8fc0ff : 0xff9a8e, facing: team === 0 ? 2.35 : -0.8 }, st));
   u.wdT = G.time; u.wdX = u.x; u.wdZ = u.z; u.path = null;
   u.rig = buildMinion(type, team, 1); placeRig(u); return u;
@@ -657,11 +667,12 @@ const MON = {
   spit: { name: 'Плевун', rig: 'spitter', r: 0.85, hp: [340, 42], ad: [26, 2.8], def: 5, as: 0.7, ms: 7.6, range: 8.5, gold: 46, xp: 68, scale: 1.15, pcol: 0xb6e23a },
   ogre: { name: 'Лесной великан', rig: 'ogre', r: 1.7, hp: [2100, 250], ad: [60, 6], def: 26, as: 0.6, ms: 7.8, range: 3.3, gold: 190, xp: 290, scale: 1.45, stomp: true }
 };
+const FOREST_STEP = 180, FOREST_HP = 0.12, FOREST_GOLD = 0.15;
 const CAMP_KINDS = { beasts: ['big', 'small', 'small'], wolves: ['wolf', 'wolf', 'wolf', 'wolf'], spitters: ['spit', 'spit', 'small'], ogre: ['ogre'] };
 const CAMP_SPOTS = [[0, 0], [2.8, 1.8], [-2.6, 2.2], [0.4, -2.9]];
 function makeMonster(x, z, type, camp) {
-  const lv = G.time / 60, M = MON[type];
-  const u = makeUnit({ kind: 'monster', team: 2, x, z, home: { x, z }, camp, mtype: type, radius: M.r, maxHp: M.hp[0] + lv * M.hp[1], bAd: M.ad[0] + lv * M.ad[1], bDef: M.def, bAs: M.as, bMs: M.ms, range: M.range, gold: M.gold, xp: M.xp, scale: M.scale, pcol: M.pcol || 0xd8c070, name: M.name, facing: rand(TAU), stomp: !!M.stomp, slamCd: 3 });
+  const lv = G.time / 60, M = MON[type], tier = Math.floor(G.time / FOREST_STEP);   // tier: every three minutes the forest grows — more health, more gold
+  const u = makeUnit({ kind: 'monster', team: 2, x, z, home: { x, z }, camp, mtype: type, radius: M.r, maxHp: (M.hp[0] + lv * M.hp[1]) * (1 + FOREST_HP * tier), bAd: M.ad[0] + lv * M.ad[1], bDef: M.def, bAs: M.as, bMs: M.ms, range: M.range, gold: Math.round(M.gold * (1 + FOREST_GOLD * tier)), xp: M.xp, scale: M.scale, pcol: M.pcol || 0xd8c070, name: M.name, facing: rand(TAU), stomp: !!M.stomp, slamCd: 3 });
   u.rig = buildMinion(M.rig, 2, u.scale); placeRig(u); return u;
 }
 function spawnCamp(i) { const c = CAMPS[i], list = CAMP_KINDS[c.kind || 'beasts']; G.camps[i].alive = list.length; list.forEach((t, k) => makeMonster(c.x + CAMP_SPOTS[k][0], c.z + CAMP_SPOTS[k][1], t, i)); }
@@ -687,7 +698,7 @@ function monsterDeath(u, killer) {
       if (hold) aegisGive(hold);
       REP.ev({ k: 'boss', team, by: killer && killer.kind === 'hero' ? G.heroes.indexOf(killer) : -1 });
     }
-  } else { const c = G.camps[u.camp]; c.alive--; if (c.alive <= 0) c.respawn = G.time + 75; }
+  } else { const c = G.camps[u.camp]; c.alive--; if (c.alive <= 0) c.respawn = G.time + 45; }
 }
 function updateMonster(m, dt) {
   if (m.dead) { m.deathT += dt; if (m.deathT > (m.boss ? 4 : 0.6)) m.remove = true; return; }
@@ -743,7 +754,7 @@ function clearMatch() {
   FX.clear(); NAV.build();
   G.time = 0; G.over = false; G.paused = false; G.wave = 0; G.nextWave = 6; G.teams = [{ kills: 0, towers: 0 }, { kills: 0, towers: 0 }];
   G.super = [{ top: false, mid: false, bot: false }, { top: false, mid: false, bot: false }];
-  G.camps = CAMPS.map(() => ({ alive: 0, respawn: 25 })); G.boss = null; G.bossRespawn = 120; G.firstBlood = false; G.player = null; G.shake = 0; G.fountT = 0; G.laneT = 12; G.cores = []; G.pLane = null; G.pLaneN = 0; G.obj = [null, null]; G.objT = 4; G.hitstop = 0; G.ca = 0;
+  G.camps = CAMPS.map(() => ({ alive: 0, respawn: 25 })); G.boss = null; G.bossRespawn = 120; G.forestTier = 0; G.firstBlood = false; G.player = null; G.shake = 0; G.fountT = 0; G.laneT = 12; G.cores = []; G.pLane = null; G.pLaneN = 0; G.obj = [null, null]; G.objT = 4; G.hitstop = 0; G.ca = 0;
 }
 function setupMatch(heroId, diff, lane, role, pre) {
   clearMatch(); G.diff = diff; lane = lane || 'top'; G.laneTowers = { top: [], mid: [], bot: [] };
@@ -839,6 +850,7 @@ function updateGame(dt) {
     }
   }
   for (let i = 0; i < CAMPS.length; i++) { const c = G.camps[i]; if (c.alive <= 0 && G.time >= c.respawn) { c.respawn = 1e9; spawnCamp(i); } }
+  { const ft = Math.floor(G.time / FOREST_STEP); if (ft > (G.forestTier || 0)) { G.forestTier = ft; if (typeof UI !== 'undefined' && G.player) UI.feed('<span style="color:#d6b85a">Лес окреп: чудовища крепче на ' + Math.round(FOREST_HP * ft * 100) + '% и дороже на ' + Math.round(FOREST_GOLD * ft * 100) + '%</span>'); } }
   if (!G.boss && G.time >= G.bossRespawn) { G.bossRespawn = 1e9; spawnBoss(); UI.announce('Страж Разлома пробудился', '#b99cff'); }
   updateRune(dt);
   REP.tick();
@@ -886,64 +898,71 @@ function animateUnits(dt) {
 /* Prices follow one scale: every stat has a gold value and an item costs roughly what its stats are worth.
    Five tiers: basic (300-400), simple (600-1050), core (1250-1700), strong (1950-2100), legendary (2700-2900). Listed by category, cheapest first. */
 const ITEMS = [
-  { id: 'boots', name: 'Сапоги странника', cost: 300, cat: 'util', icon: 'boot', stats: { ms: 0.7 }, desc: '+0.7 к скорости передвижения', unique: 'boots' },
-  { id: 'lucky', name: 'Талисман удачи', cost: 600, cat: 'util', icon: 'mana', stats: { gold: 1.4, hp: 120 }, desc: '+1.4 золота в секунду, +120 здоровья', unique: 'lucky' },
-  { id: 'swift', name: 'Сапоги ветра', cost: 850, cat: 'util', icon: 'tailwind', stats: { ms: 1.1, ten: 0.15 }, desc: '+1.1 к скорости, оглушения и обездвиживания короче на 15%', unique: 'boots' },
-  { id: 'whet', name: 'Точильный камень', cost: 350, cat: 'atk', icon: 'blade', stats: { ad: 12 }, desc: '+12 силы атаки' },
-  { id: 'dagger', name: 'Лёгкий кинжал', cost: 400, cat: 'atk', icon: 'kunai', stats: { as: 0.18 }, desc: '+18% скорости атаки' },
-  { id: 'ram', name: 'Осадный лом', cost: 900, cat: 'atk', icon: 'smash', stats: { ad: 22, structDmg: 0.4 }, desc: '+22 силы атаки, +40% урона по башням и кристаллу' },
-  { id: 'bow', name: 'Лук бури', cost: 1050, cat: 'atk', icon: 'arrow', stats: { as: 0.3, ad: 15 }, desc: '+30% скорости атаки, +15 силы атаки' },
-  { id: 'hammer', name: 'Громовой молот', cost: 1250, cat: 'atk', icon: 'bolt', stats: { as: 0.25, onhit: 26 }, desc: '+25% скорости атаки. Каждая атака наносит 26 магического урона' },
-  { id: 'claw', name: 'Коготь тени', cost: 1450, cat: 'atk', icon: 'pounce', stats: { ad: 32, haste: 15, ms: 0.25 }, desc: '+32 силы атаки, +15 ускорения умений, +0.25 скорости' },
-  { id: 'frostblade', name: 'Морозный клинок', cost: 1500, cat: 'atk', icon: 'icelance', stats: { ad: 26, hp: 220, slowHit: 0.2 }, desc: '+26 силы атаки, +220 здоровья. Атаки замедляют цель на 20%' },
-  { id: 'piercer', name: 'Пронзатель', cost: 1700, cat: 'atk', icon: 'arrows', stats: { ad: 36, apen: 0.3 }, desc: '+36 силы атаки, атаки и физические умения игнорируют 30% защиты' },
-  { id: 'exec', name: 'Клинок палача', cost: 1950, cat: 'atk', icon: 'execute', stats: { ad: 45, ls: 0.14 }, desc: '+45 силы атаки, 14% вампиризма от атак' },
-  { id: 'fang', name: 'Клык рыси', cost: 2000, cat: 'atk', icon: 'bites', stats: { ad: 36, crit: 0.3 }, desc: '+36 силы атаки, 30% шанс критического удара (×1.75)' },
-  { id: 'skadi', name: 'Око стужи', cost: 2800, cat: 'atk', icon: 'frosteye', stats: { ad: 35, ap: 35, hp: 400, mana: 250, chill: 0.45 }, unique: 'skadi', desc: '+35 силы атаки, +35 силы умений, +400 здоровья, +250 маны. Ваши атаки и умения вешают на цель «Стужу» на 4 сек: она получает на 45% меньше лечения, восстановления и вампиризма, а атаки ещё и замедляют её на 20%' },
-  { id: 'titan', name: 'Убийца титанов', cost: 2900, cat: 'atk', icon: 'skull', stats: { ad: 80, hp: 200 }, desc: '+80 силы атаки, +200 здоровья' },
-  { id: 'charm', name: 'Амулет прилива', cost: 300, cat: 'mag', icon: 'drain', stats: { mana: 200, manaRegen: 2 }, desc: '+200 маны, +2 маны в секунду' },
-  { id: 'ember', name: 'Тлеющий осколок', cost: 350, cat: 'mag', icon: 'orb', stats: { ap: 22 }, desc: '+22 силы умений' },
-  { id: 'prism', name: 'Призма дальних троп', cost: 1000, cat: 'mag', icon: 'scope', stats: { ap: 30, mana: 200, castRange: 2.5 }, desc: '+30 силы умений, +200 маны, +2.5 к дальности умений (по цели, в точку и снаряды)' },
-  { id: 'spring', name: 'Родник маны', cost: 1250, cat: 'mag', icon: 'heal', stats: { ap: 30, mana: 300, manaRegen: 4, haste: 10, healPow: 0.15 }, desc: '+30 силы умений, +300 маны, +4 маны в секунду, +10 ускорения, +15% к лечению и щитам' },
-  { id: 'grimoire', name: 'Кровавый гримуар', cost: 1350, cat: 'mag', icon: 'bloodthirst', stats: { ap: 50, omni: 0.12 }, desc: '+50 силы умений, умения лечат на 12% нанесённого урона' },
-  { id: 'staff', name: 'Посох пепла', cost: 1400, cat: 'mag', icon: 'fire', stats: { ap: 65, mana: 250 }, desc: '+65 силы умений, +250 маны' },
-  { id: 'fate', name: 'Жезл рока', cost: 1400, cat: 'mag', icon: 'flash', stats: { ap: 45, scrit: 0.2 }, desc: '+45 силы умений. Умения с шансом 20% наносят критический урон (×1.6). Периодический урон не критует' },
-  { id: 'clock', name: 'Часы затмения', cost: 1550, cat: 'mag', icon: 'timestop', stats: { ap: 45, haste: 20, hp: 120 }, desc: '+45 силы умений, +20 ускорения умений, +120 здоровья' },
-  { id: 'lens', name: 'Линза пустоты', cost: 2050, cat: 'mag', icon: 'eye', stats: { ap: 65, mpen: 0.35 }, desc: '+65 силы умений, магический урон игнорирует 35% защиты' },
-  { id: 'cinder', name: 'Маска тления', cost: 2100, cat: 'mag', icon: 'fury', stats: { ap: 55, hp: 300, burn: 0.012 }, desc: '+55 силы умений, +300 здоровья. Умения поджигают: 1.2% здоровья цели в секунду 3 сек' },
-  { id: 'crown', name: 'Корона Разлома', cost: 2900, cat: 'mag', icon: 'star', stats: { ap: 140 }, desc: '+140 силы умений' },
+  { id: 'boots', name: 'Сапоги странника', cost: 350, cat: 'util', icon: 'boot', stats: { ms: 0.7 }, desc: '+0.7 к скорости передвижения', unique: 'boots' },
+  { id: 'lucky', name: 'Талисман удачи', cost: 700, cat: 'util', icon: 'mana', stats: { gold: 1.4, hp: 120 }, desc: '+1.4 золота в секунду, +120 здоровья', unique: 'lucky' },
+  { id: 'swift', name: 'Сапоги ветра', cost: 1000, cat: 'util', icon: 'tailwind', stats: { ms: 1.1, ten: 0.15 }, desc: '+1.1 к скорости, оглушения и обездвиживания короче на 15%', unique: 'boots' },
+  { id: 'whet', name: 'Точильный камень', cost: 400, cat: 'atk', icon: 'blade', stats: { ad: 12 }, desc: '+12 силы атаки' },
+  { id: 'dagger', name: 'Лёгкий кинжал', cost: 450, cat: 'atk', icon: 'kunai', stats: { as: 0.18 }, desc: '+18% скорости атаки' },
+  { id: 'ram', name: 'Осадный лом', cost: 1050, cat: 'atk', icon: 'smash', stats: { ad: 22, structDmg: 0.4 }, desc: '+22 силы атаки, +40% урона по башням и кристаллу' },
+  { id: 'bow', name: 'Лук бури', cost: 1200, cat: 'atk', icon: 'arrow', stats: { as: 0.3, ad: 15 }, desc: '+30% скорости атаки, +15 силы атаки' },
+  { id: 'hammer', name: 'Громовой молот', cost: 1450, cat: 'atk', icon: 'bolt', stats: { as: 0.25, onhit: 26 }, desc: '+25% скорости атаки. Каждая атака наносит 26 магического урона' },
+  { id: 'claw', name: 'Коготь тени', cost: 1650, cat: 'atk', icon: 'pounce', stats: { ad: 32, haste: 15, ms: 0.25 }, desc: '+32 силы атаки, +15 ускорения умений, +0.25 скорости' },
+  { id: 'frostblade', name: 'Морозный клинок', cost: 1700, cat: 'atk', icon: 'icelance', stats: { ad: 26, hp: 220, slowHit: 0.2 }, desc: '+26 силы атаки, +220 здоровья. Атаки замедляют цель на 20%' },
+  { id: 'piercer', name: 'Пронзатель', cost: 1950, cat: 'atk', icon: 'arrows', stats: { ad: 36, apen: 0.3 }, desc: '+36 силы атаки, атаки и физические умения игнорируют 30% защиты' },
+  { id: 'exec', name: 'Клинок палача', cost: 2250, cat: 'atk', icon: 'execute', stats: { ad: 45, ls: 0.14 }, desc: '+45 силы атаки, 14% вампиризма от атак' },
+  { id: 'fang', name: 'Клык рыси', cost: 2300, cat: 'atk', icon: 'bites', stats: { ad: 36, crit: 0.3 }, desc: '+36 силы атаки, 30% шанс критического удара (×1.75)' },
+  { id: 'serrated', name: 'Зазубренный нож', cost: 900, cat: 'atk', icon: 'serrated', stats: { ad: 20, wound: 0.25 }, unique: 'serrated', desc: '+20 силы атаки. Ваши атаки и умения на 3 сек ослабляют любое лечение цели на 25%' },
+  { id: 'gale', name: 'Перчатки шквала', cost: 1600, cat: 'atk', icon: 'gloves', stats: { as: 0.45, ms: 0.3 }, desc: '+45% скорости атаки, +0.3 скорости передвижения' },
+  { id: 'reaver', name: 'Душегуб', cost: 2300, cat: 'atk', icon: 'soulreap', stats: { ad: 40, haste: 10, execute: 0.05, bounty: 30 }, unique: 'reaver', desc: '+40 силы атаки, +10 ускорения умений. <u>Казнь:</u> если ваш урон оставляет врагу меньше 5% здоровья, он тут же получает 9999 чистого урона (кроме Стража и башен). Каждое убийство героя приносит ещё 30 золота' },
+  { id: 'bloodfang', name: 'Кровавый клык', cost: 2350, cat: 'atk', icon: 'bloodfang', stats: { ad: 30, crit: 0.25, critHeal: 0.3 }, unique: 'bloodfang', desc: '+30 силы атаки, 25% шанс критического удара. Критические удары лечат вас на 30% нанесённого урона' },
+  { id: 'tempest', name: 'Клинки урагана', cost: 2500, cat: 'atk', icon: 'twinblades', stats: { as: 0.6, ad: 30, crit: 0.15 }, desc: '+60% скорости атаки, +30 силы атаки, 15% шанс критического удара' },
+  { id: 'skadi', name: 'Око стужи', cost: 3200, cat: 'atk', icon: 'frosteye', stats: { ad: 35, ap: 35, hp: 400, mana: 250, chill: 0.45 }, unique: 'skadi', desc: '+35 силы атаки, +35 силы умений, +400 здоровья, +250 маны. Ваши атаки и умения вешают на цель «Стужу» на 4 сек: она получает на 45% меньше лечения, восстановления и вампиризма, а атаки ещё и замедляют её на 20%' },
+  { id: 'titan', name: 'Убийца титанов', cost: 3350, cat: 'atk', icon: 'skull', stats: { ad: 80, hp: 200 }, desc: '+80 силы атаки, +200 здоровья' },
+  { id: 'charm', name: 'Амулет прилива', cost: 350, cat: 'mag', icon: 'drain', stats: { mana: 200, manaRegen: 2 }, desc: '+200 маны, +2 маны в секунду' },
+  { id: 'ember', name: 'Тлеющий осколок', cost: 400, cat: 'mag', icon: 'orb', stats: { ap: 22 }, desc: '+22 силы умений' },
+  { id: 'prism', name: 'Призма дальних троп', cost: 1150, cat: 'mag', icon: 'scope', stats: { ap: 30, mana: 200, castRange: 2.5 }, desc: '+30 силы умений, +200 маны, +2.5 к дальности умений (по цели, в точку и снаряды)' },
+  { id: 'spring', name: 'Родник маны', cost: 1450, cat: 'mag', icon: 'heal', stats: { ap: 30, mana: 300, manaRegen: 4, haste: 10, healPow: 0.15 }, desc: '+30 силы умений, +300 маны, +4 маны в секунду, +10 ускорения, +15% к лечению и щитам' },
+  { id: 'grimoire', name: 'Кровавый гримуар', cost: 1550, cat: 'mag', icon: 'bloodthirst', stats: { ap: 50, omni: 0.12 }, desc: '+50 силы умений, умения лечат на 12% нанесённого урона' },
+  { id: 'staff', name: 'Посох пепла', cost: 1600, cat: 'mag', icon: 'fire', stats: { ap: 65, mana: 250 }, desc: '+65 силы умений, +250 маны' },
+  { id: 'fate', name: 'Жезл рока', cost: 1600, cat: 'mag', icon: 'flash', stats: { ap: 45, scrit: 0.2 }, desc: '+45 силы умений. Умения с шансом 20% наносят критический урон (×1.6). Периодический урон не критует' },
+  { id: 'clock', name: 'Часы затмения', cost: 1800, cat: 'mag', icon: 'timestop', stats: { ap: 45, haste: 20, hp: 120 }, desc: '+45 силы умений, +20 ускорения умений, +120 здоровья' },
+  { id: 'lens', name: 'Линза пустоты', cost: 2350, cat: 'mag', icon: 'eye', stats: { ap: 65, mpen: 0.35 }, desc: '+65 силы умений, магический урон игнорирует 35% защиты' },
+  { id: 'cinder', name: 'Маска тления', cost: 2400, cat: 'mag', icon: 'fury', stats: { ap: 55, hp: 300, burn: 0.012 }, desc: '+55 силы умений, +300 здоровья. Умения поджигают: 1.2% здоровья цели в секунду 3 сек' },
+  { id: 'crown', name: 'Корона Разлома', cost: 3350, cat: 'mag', icon: 'star', stats: { ap: 140 }, desc: '+140 силы умений' },
   /* support: income that does not need last hits, auras for whoever stands near, and actives used with the number key of the slot (1-6) */
-  { id: 'tithe', name: 'Кошель наводчика', cost: 350, cat: 'sup', icon: 'purse', stats: { tithe: 0.4, manaRegen: 1.5, hp: 60 }, unique: 'tithe', desc: 'Когда союзный герой рядом добивает миньона или чудовище, вы получаете 40% его золота. +1.5 маны в секунду, +60 здоровья' },
-  { id: 'flask', name: 'Фляга травника', cost: 400, cat: 'sup', icon: 'flask', stats: { hpRegen: 4, manaRegen: 1 }, unique: 'flask', desc: '+4 здоровья и +1 маны в секунду. <u>Применение (40 сек):</u> лечит самого раненого союзного героя в радиусе 9 (или вас) на 80 + 7% его здоровья',
+  { id: 'tithe', name: 'Кошель наводчика', cost: 400, cat: 'sup', icon: 'purse', stats: { tithe: 0.4, manaRegen: 1.5, hp: 60 }, unique: 'tithe', desc: 'Когда союзный герой рядом добивает миньона или чудовище, вы получаете 40% его золота. +1.5 маны в секунду, +60 здоровья' },
+  { id: 'flask', name: 'Фляга травника', cost: 450, cat: 'sup', icon: 'flask', stats: { hpRegen: 4, manaRegen: 1 }, unique: 'flask', desc: '+4 здоровья и +1 маны в секунду. <u>Применение (40 сек):</u> лечит самого раненого союзного героя в радиусе 9 (или вас) на 80 + 7% его здоровья',
     active: { cd: 40, use(h) { const t = hurtAlly(h, 9, 0.92); if (!t) return false; itemHeal(h, t, 80 + t.maxHp * 0.07); FX.heal(t); if (t !== h) FX.beam(h.x, h.z, t.x, t.z, { color: 0x7dffa8, w: 0.5, life: 0.3 }); SFX.at('heal', t.x, t.z, 0.7); }, ai(h) { return !!hurtAlly(h, 9, 0.5); } } },
-  { id: 'horn', name: 'Боевой горн', cost: 950, cat: 'sup', icon: 'horn', stats: { hp: 150, haste: 10 }, unique: 'horn', desc: '+150 здоровья, +10 ускорения умений. <u>Аура (10):</u> союзные герои атакуют на 10% быстрее. <u>Применение (45 сек):</u> союзники в радиусе 10 бегут на 25% быстрее 4 сек',
+  { id: 'horn', name: 'Боевой горн', cost: 1100, cat: 'sup', icon: 'horn', stats: { hp: 150, haste: 10 }, unique: 'horn', desc: '+150 здоровья, +10 ускорения умений. <u>Аура (10):</u> союзные герои атакуют на 10% быстрее. <u>Применение (45 сек):</u> союзники в радиусе 10 бегут на 25% быстрее 4 сек',
     aura: { r: 10, buff: { as: 0.1 } },
     active: { cd: 45, use(h) { for (const a of alliesIn(h, h.x, h.z, 10, true)) { addBuff(a, { id: 'hornrun', dur: 4, ms: 0.25, src: h }); FX.aura(a, 0xe8c34a, 4, a.radius + 0.5, 'ring', 5); } FX.ring(h.x, h.z, { r0: 1, r1: 10, color: 0xe8c34a, life: 0.6, tex: 'shock' }); FX.shock(h.x, h.z, 9, 0.6, 0.5); SFX.at('horn', h.x, h.z); }, ai(h) { return foesNear(h, h.x, h.z, 10) > 0 && alliesIn(h, h.x, h.z, 10, true).length > 1; } } },
-  { id: 'push', name: 'Посох порыва', cost: 1000, cat: 'sup', icon: 'gust', stats: { hp: 150, manaRegen: 2, ms: 0.2 }, unique: 'push', desc: '+150 здоровья, +2 маны в секунду, +0.2 скорости. <u>Применение (22 сек):</u> порыв ветра бросает вас на 7.5 в сторону курсора',
+  { id: 'push', name: 'Посох порыва', cost: 1150, cat: 'sup', icon: 'gust', stats: { hp: 150, manaRegen: 2, ms: 0.2 }, unique: 'push', desc: '+150 здоровья, +2 маны в секунду, +0.2 скорости. <u>Применение (22 сек):</u> порыв ветра бросает вас на 7.5 в сторону курсора',
     active: { cd: 22, use(h, pt) { if (h.rooted || h.dash) return false; const a = pt ? angTo(h.x, h.z, pt.x, pt.z) : h.facing; h.facing = a; FX.ring(h.x, h.z, { r1: 3, color: 0xbfefff, life: 0.35, tex: 'shock' }); FX.sparks(h.x, 1, h.z, { n: 12, color: 0xffffff, color2: 0xbfefff, dir: a + Math.PI, spread: 0.6, speed: [4, 12], life: [0.2, 0.45], grav: 0 }); dashTo(h, h.x + Math.sin(a) * 7.5, h.z + Math.cos(a) * 7.5, 34, { ribbon: 0xbfefff }); SFX.at('dash', h.x, h.z); },
       ai(h) { if (h.hp > h.maxHp * 0.35 || h.rooted) return false; let e = null, bd = 7.5; for (const o of G.heroes) if (o.alive && hostile(h, o) && udist(h, o) < bd) { bd = udist(h, o); e = o; } if (!e) return false; h.facing = angTo(e.x, e.z, h.x, h.z); return true; } } },
-  { id: 'veil', name: 'Покров тумана', cost: 1150, cat: 'sup', icon: 'veil', stats: { ap: 30, mana: 200 }, unique: 'veil', desc: '+30 силы умений, +200 маны. <u>Применение (30 сек):</u> самый раненый союзный герой в радиусе 10 (или вы) получает щит на 140 + 50% силы умений и на 4 сек получает на 18% меньше урона',
+  { id: 'veil', name: 'Покров тумана', cost: 1300, cat: 'sup', icon: 'veil', stats: { ap: 30, mana: 200 }, unique: 'veil', desc: '+30 силы умений, +200 маны. <u>Применение (30 сек):</u> самый раненый союзный герой в радиусе 10 (или вы) получает щит на 140 + 50% силы умений и на 4 сек получает на 18% меньше урона',
     active: { cd: 30, use(h) { const t = hurtAlly(h, 10, 0.9) || (G.time - h.lastDamageT < 2 ? h : null); if (!t) return false; const amt = (140 + h.ap * 0.5) * (1 + (h.healPow || 0)), b = addBuff(t, { id: 'veil', dur: 4, shield: amt, dmgIn: 0.82, src: h }); if (b) b.fx = FX.bubble(t, 0xb9c8ff, 4, t.radius + 1); if (t !== h) h.healDone += amt * 0.6; FX.flame(t.x, 1, t.z, { n: 8, color: 0xb9c8ff, color2: 0x30406a, size: [1.2, 2.6], up: 0.6, ring: true }); SFX.at('shield', t.x, t.z); }, ai(h) { const t = hurtAlly(h, 10, 0.6); return !!t && G.time - t.lastDamageT < 1.5; } } },
-  { id: 'censer', name: 'Кадило очищения', cost: 1300, cat: 'sup', icon: 'censer', stats: { hp: 250, manaRegen: 3, healPow: 0.1 }, unique: 'censer', desc: '+250 здоровья, +3 маны в секунду, +10% к лечению и щитам. <u>Применение (45 сек):</u> снимает замедления, обездвиживание и безмолвие с союзных героев в радиусе 8, лечит их на 60 и ускоряет на 10% на 3 сек',
+  { id: 'censer', name: 'Кадило очищения', cost: 1500, cat: 'sup', icon: 'censer', stats: { hp: 250, manaRegen: 3, healPow: 0.1 }, unique: 'censer', desc: '+250 здоровья, +3 маны в секунду, +10% к лечению и щитам. <u>Применение (45 сек):</u> снимает замедления, обездвиживание и безмолвие с союзных героев в радиусе 8, лечит их на 60 и ускоряет на 10% на 3 сек',
     active: { cd: 45, use(h) { for (const a of alliesIn(h, h.x, h.z, 8, true)) { for (const b of a.buffs) if (b.slow || b.root || b.silence) b.dead = true; itemHeal(h, a, 60); addBuff(a, { id: 'censer', dur: 3, ms: 0.1, src: h }); FX.pillar(a.x, a.z, { r: 0.7, h: 6, color: 0xfff1c9, life: 0.5, op: 0.5 }); } FX.ring(h.x, h.z, { r0: 1, r1: 8, color: 0xfff1c9, life: 0.55, tex: 'shock' }); FX.ring(h.x, h.z, { r0: 7, r1: 8, color: 0xfff1c9, life: 0.9, tex: 'rune2', op: 0.5, spin: 1.5 }); SFX.at('cleanse', h.x, h.z); },
       ai(h) { return foesNear(h, h.x, h.z, 12) > 0 && alliesIn(h, h.x, h.z, 8, true).some(a => a.rooted || a.silenced || a.buffs.some(b => b.slow >= 0.3)); } } },
-  { id: 'reliquary', name: 'Реликварий милосердия', cost: 1700, cat: 'sup', icon: 'reliq', stats: { hp: 300, def: 20 }, unique: 'reliquary', desc: '+300 здоровья, +20 защиты. <u>Аура (10):</u> союзные герои восстанавливают 6 здоровья в секунду. <u>Применение (55 сек):</u> лечит всех союзных героев в радиусе 9 на 130 + 7% их здоровья',
+  { id: 'reliquary', name: 'Реликварий милосердия', cost: 1950, cat: 'sup', icon: 'reliq', stats: { hp: 300, def: 20 }, unique: 'reliquary', desc: '+300 здоровья, +20 защиты. <u>Аура (10):</u> союзные герои восстанавливают 6 здоровья в секунду. <u>Применение (55 сек):</u> лечит всех союзных героев в радиусе 9 на 130 + 7% их здоровья',
     aura: { r: 10, regen: 6 },
     active: { cd: 55, use(h) { const L = alliesIn(h, h.x, h.z, 9, true); if (!L.some(a => a.hp < a.maxHp * 0.95)) return false; for (const a of L) { itemHeal(h, a, 130 + a.maxHp * 0.07); FX.heal(a, 0xffe9a0); } FX.ring(h.x, h.z, { r0: 1, r1: 9, color: 0xffe9a0, life: 0.6, tex: 'shock' }); FX.pillar(h.x, h.z, { r: 1.2, h: 10, color: 0xffe9a0, life: 0.6, op: 0.5 }); SFX.at('heal', h.x, h.z); },
       ai(h) { const L = alliesIn(h, h.x, h.z, 9, true); return L.some(a => a.hp < a.maxHp * 0.45) || L.filter(a => a.hp < a.maxHp * 0.7).length >= 2; } } },
-  { id: 'banner', name: 'Штандарт стойкости', cost: 1950, cat: 'sup', icon: 'banner', stats: { hp: 350, def: 25, hpRegen: 6 }, unique: 'banner', desc: '+350 здоровья, +25 защиты, +6 здоровья в секунду. <u>Аура (10):</u> вы и союзные герои рядом получаете на 8% меньше урона', aura: { r: 10, buff: { dmgIn: 0.92 } } },
-  { id: 'halo', name: 'Венец хранителя', cost: 2700, cat: 'sup', icon: 'halo', stats: { ap: 70, haste: 25, mana: 300, manaRegen: 5, healPow: 0.25, grace: 1 }, unique: 'halo', desc: '+70 силы умений, +25 ускорения, +300 маны, +5 маны в секунду, +25% к лечению и щитам. Ваши лечение и щиты ускоряют союзника на 15% на 2.5 сек' },
-  { id: 'band', name: 'Кольцо живучести', cost: 350, cat: 'def', icon: 'ring', stats: { hp: 80, hpRegen: 6 }, desc: '+80 здоровья, +6 здоровья в секунду' },
-  { id: 'hide', name: 'Дублёная кожа', cost: 400, cat: 'def', icon: 'shield', stats: { hp: 130, def: 8 }, desc: '+130 здоровья, +8 защиты' },
-  { id: 'heart', name: 'Сердце голема', cost: 1000, cat: 'def', icon: 'ironwill', stats: { hp: 350, def: 16 }, desc: '+350 здоровья, +16 защиты' },
-  { id: 'spike', name: 'Шипастый панцирь', cost: 1300, cat: 'def', icon: 'caltrops', stats: { def: 50, hp: 150, thorns: 14 }, desc: '+50 защиты, +150 здоровья. Атакующие герои получают ответный урон' },
-  { id: 'warden', name: 'Плащ стража', cost: 1450, cat: 'def', icon: 'intercept', stats: { hp: 350, hpRegen: 12, ten: 0.25 }, desc: '+350 здоровья, +12 здоровья в секунду, контроль по вам короче на 25%' },
-  { id: 'aegis', name: 'Эгида рассвета', cost: 1500, cat: 'def', icon: 'ward', stats: { hp: 300, def: 28, haste: 10, healPow: 0.1 }, desc: '+300 здоровья, +28 защиты, +10 ускорения умений, +10% к лечению и щитам' },
-  { id: 'lastword', name: 'Последний рубеж', cost: 2000, cat: 'def', icon: 'bastion', stats: { def: 40, hp: 350, lowShield: 1 }, desc: '+40 защиты, +350 здоровья. При здоровье ниже 30% даёт щит на 4 сек (раз в 60 сек)' },
-  { id: 'colossus', name: 'Доспех колосса', cost: 2700, cat: 'def', icon: 'stoneskin', stats: { hp: 750, def: 48 }, desc: '+750 здоровья, +48 защиты' }
+  { id: 'banner', name: 'Штандарт стойкости', cost: 2250, cat: 'sup', icon: 'banner', stats: { hp: 350, def: 25, hpRegen: 6 }, unique: 'banner', desc: '+350 здоровья, +25 защиты, +6 здоровья в секунду. <u>Аура (10):</u> вы и союзные герои рядом получаете на 8% меньше урона', aura: { r: 10, buff: { dmgIn: 0.92 } } },
+  { id: 'halo', name: 'Венец хранителя', cost: 3100, cat: 'sup', icon: 'halo', stats: { ap: 70, haste: 25, mana: 300, manaRegen: 5, healPow: 0.25, grace: 1 }, unique: 'halo', desc: '+70 силы умений, +25 ускорения, +300 маны, +5 маны в секунду, +25% к лечению и щитам. Ваши лечение и щиты ускоряют союзника на 15% на 2.5 сек' },
+  { id: 'band', name: 'Кольцо живучести', cost: 400, cat: 'def', icon: 'ring', stats: { hp: 80, hpRegen: 6 }, desc: '+80 здоровья, +6 здоровья в секунду' },
+  { id: 'hide', name: 'Дублёная кожа', cost: 450, cat: 'def', icon: 'shield', stats: { hp: 130, def: 8 }, desc: '+130 здоровья, +8 защиты' },
+  { id: 'heart', name: 'Сердце голема', cost: 1150, cat: 'def', icon: 'ironwill', stats: { hp: 350, def: 16 }, desc: '+350 здоровья, +16 защиты' },
+  { id: 'spike', name: 'Шипастый панцирь', cost: 1500, cat: 'def', icon: 'caltrops', stats: { def: 50, hp: 150, thorns: 14 }, desc: '+50 защиты, +150 здоровья. Атакующие герои получают ответный урон' },
+  { id: 'warden', name: 'Плащ стража', cost: 1650, cat: 'def', icon: 'intercept', stats: { hp: 350, hpRegen: 12, ten: 0.25 }, desc: '+350 здоровья, +12 здоровья в секунду, контроль по вам короче на 25%' },
+  { id: 'aegis', name: 'Эгида рассвета', cost: 1700, cat: 'def', icon: 'ward', stats: { hp: 300, def: 28, haste: 10, healPow: 0.1 }, desc: '+300 здоровья, +28 защиты, +10 ускорения умений, +10% к лечению и щитам' },
+  { id: 'lastword', name: 'Последний рубеж', cost: 2300, cat: 'def', icon: 'bastion', stats: { def: 40, hp: 350, lowShield: 1 }, desc: '+40 защиты, +350 здоровья. При здоровье ниже 30% даёт щит на 4 сек (раз в 60 сек)' },
+  { id: 'amber', name: 'Янтарная слеза', cost: 2300, cat: 'def', icon: 'amber', stats: { def: 30, hp: 250, ap: 30 }, unique: 'amber', desc: '+30 защиты, +250 здоровья, +30 силы умений. <u>Применение (90 сек):</u> вы на 2 сек застываете в янтаре: вас нельзя ранить, но и сами вы ничего не можете',
+    active: { cd: 90, use(h) { const b = addBuff(h, { id: 'amber', dur: 2, invuln: true, stun: true, src: h }); if (!b) return false; h.order = null; b.fx = FX.bubble(h, 0xffb43a, 2, h.radius + 0.95); FX.ring(h.x, h.z, { r0: 0.4, r1: 3, color: 0xffb43a, life: 0.4, tex: 'ringThin' }); FX.pillar(h.x, h.z, { r: 0.9, h: 7, color: 0xc87a10, life: 0.5, op: 0.5 }); SFX.at('shield', h.x, h.z, 0.8); SFX.at('chime', h.x, h.z, 0.5); }, ai(h) { return h.hp < h.maxHp * 0.25 && G.time - h.lastDamageT < 1 && foesNear(h, h.x, h.z, 9) > 0; } } },
+  { id: 'colossus', name: 'Доспех колосса', cost: 3100, cat: 'def', icon: 'stoneskin', stats: { hp: 750, def: 48 }, desc: '+750 здоровья, +48 защиты' }
 ];
 // price tier of an item, shown as a badge in the shop
-const ITEM_TIERS = [[450, 'I', 'базовый'], [1100, 'II', 'простой'], [1800, 'III', 'основной'], [2300, 'IV', 'сильный'], [1e9, 'V', 'легендарный']];
+const ITEM_TIERS = [[500, 'I', 'базовый'], [1250, 'II', 'простой'], [2050, 'III', 'основной'], [2650, 'IV', 'сильный'], [1e9, 'V', 'легендарный']];
 const itemTier = it => ITEM_TIERS.find(t => it.cost <= t[0]);
 const ITEM = {}; for (const it of ITEMS) ITEM[it.id] = it;
 const ITEM_CATS = [['all', 'Все'], ['atk', 'Атака'], ['mag', 'Магия'], ['def', 'Защита'], ['sup', 'Поддержка'], ['util', 'Разное']];
@@ -959,18 +978,18 @@ const CAT_COL = { atk: 0xec6a50, mag: 0x9d86ff, def: 0x62c480, sup: 0xe8c34a, ut
 const BUILD_NAME = { tank: 'танк', bruiser: 'боец', assassin: 'убийца', marks: 'стрелок', mage: 'маг', support: 'поддержка', apsin: 'маг-убийца', guard: 'защитник', duel: 'охотник', tech: 'инженер', hooker: 'ловец', trick: 'поддержка' };
 // situational swaps shown on the build tab: [item, when to take it]
 const BUILD_ALT = {
-  tank: [['lastword', 'Если вас убивают первым'], ['swift', 'Против оглушений и замедлений'], ['frostblade', 'Чтобы враги не убегали'], ['banner', 'Если вы стоите впереди команды'], ['horn', 'В роли поддержки']],
-  bruiser: [['piercer', 'Против бронированных врагов'], ['spike', 'Против стрелков'], ['lastword', 'Если не хватает живучести'], ['skadi', 'Против лечения и вампиризма']],
-  assassin: [['skadi', 'Против лечения и вампиризма'], ['fang', 'Больше взрывного урона'], ['swift', 'Против оглушений и замедлений'], ['frostblade', 'Чтобы цель не ушла']],
-  marks: [['skadi', 'Против лечения и вампиризма: вместо Убийцы титанов'], ['hammer', 'Больше урона с каждой атаки'], ['lastword', 'Если до вас добираются убийцы'], ['ram', 'Чтобы быстрее ломать башни']],
-  mage: [['skadi', 'Если у врага сильный лекарь'], ['spring', 'Если не хватает маны'], ['fate', 'Больше взрывного урона'], ['prism', 'Чтобы доставать умениями издалека'], ['lastword', 'Против убийц']],
+  tank: [['amber', 'Переждать самый опасный удар'], ['lastword', 'Если вас убивают первым'], ['swift', 'Против оглушений и замедлений'], ['frostblade', 'Чтобы враги не убегали'], ['banner', 'Если вы стоите впереди команды'], ['horn', 'В роли поддержки']],
+  bruiser: [['reaver', 'Чтобы добивать тех, кто уходит на последних каплях'], ['serrated', 'Дешёвый ответ на лечение'], ['piercer', 'Против бронированных врагов'], ['spike', 'Против стрелков'], ['lastword', 'Если не хватает живучести'], ['skadi', 'Против лечения и вампиризма']],
+  assassin: [['reaver', 'Казнит раненых и платит за убийства'], ['serrated', 'Дешёвый ответ на лечение'], ['skadi', 'Против лечения и вампиризма'], ['fang', 'Больше взрывного урона'], ['swift', 'Против оглушений и замедлений'], ['frostblade', 'Чтобы цель не ушла']],
+  marks: [['tempest', 'Больше атак в секунду и крит'], ['bloodfang', 'Криты, которые лечат'], ['gale', 'Скорость атаки и бега'], ['skadi', 'Против лечения и вампиризма: вместо Убийцы титанов'], ['hammer', 'Больше урона с каждой атаки'], ['lastword', 'Если до вас добираются убийцы'], ['ram', 'Чтобы быстрее ломать башни']],
+  mage: [['amber', 'Переждать прыжок убийцы'], ['skadi', 'Если у врага сильный лекарь'], ['spring', 'Если не хватает маны'], ['fate', 'Больше взрывного урона'], ['prism', 'Чтобы доставать умениями издалека'], ['lastword', 'Против убийц']],
   support: [['tithe', 'Доход на линии без добивания миньонов'], ['veil', 'Спасти союзника от взрывного урона'], ['censer', 'Против замедлений и обездвиживания'], ['horn', 'Если команда дерётся вместе'], ['push', 'Чтобы уходить от убийц'], ['clock', 'Чаще применять умения']],
   apsin: [['clock', 'Чаще применять умения'], ['fate', 'Больше взрывного урона'], ['cinder', 'Против танков'], ['swift', 'Против оглушений и замедлений']],
   tech: [['prism', 'Лазер достаёт дальше'], ['fate', 'Криты лазера и ракет'], ['charm', 'Ранняя мана для умений'], ['lastword', 'Против убийц']],
   trick: [['staff', 'Сборка в урон: вместо Покрова тумана'], ['crown', 'Сборка в урон: вместо Венца хранителя'], ['fate', 'Сборка в урон: криты карт'], ['tithe', 'Доход на линии без добивания миньонов'], ['push', 'Если вас убивают первой']],
   hooker: [['spike', 'Против стрелков'], ['lastword', 'Если вас убивают первым'], ['swift', 'Против оглушений и замедлений']],
   guard: [['spike', 'Против стрелков'], ['lastword', 'Если вас убивают первым'], ['tithe', 'Доход на линии без добивания миньонов'], ['reliquary', 'Если в команде нет лекаря'], ['aegis', 'Больше защиты и ускорения умений']],
-  duel: [['titan', 'Чистый урон вместо Ока стужи'], ['hammer', 'Больше урона с каждой атаки'], ['lastword', 'Если не хватает живучести'], ['swift', 'Против оглушений и замедлений']]
+  duel: [['tempest', 'Больше атак в секунду и крит'], ['bloodfang', 'Криты, которые лечат'], ['reaver', 'Казнит раненых и платит за убийства'], ['titan', 'Чистый урон вместо Ока стужи'], ['hammer', 'Больше урона с каждой атаки'], ['lastword', 'Если не хватает живучести'], ['swift', 'Против оглушений и замедлений']]
 };
 // items that suit almost any hero; they are added to every build's situational list unless the build already has them
 const ALT_ALL = [['prism', 'Дальность умений +2.5 — пригодится почти любому'], ['lastword', 'Если вас убивают первым'], ['swift', 'Против оглушений и замедлений'], ['skadi', 'Против лечения и вампиризма'], ['warden', 'Больше здоровья и короче контроль'], ['aegis', 'Защита и ускорение умений']];
@@ -1045,6 +1064,21 @@ function matchRatings() {
   }).sort((a, b) => b.score - a.score);
 }
 // «Стужа» from Око стужи: healing cut on the target; a basic attack also slows. A new hit refreshes it and keeps the stronger slow
+// «Soul reaver» finishes someone: for a hero a blade of dark light drops on him out of the sky; a creep just gets a quick red cut
+function soulExec(src, t) {
+  if (!FX.near(t.x, t.z, 60)) return; const y = t.height * 0.55;
+  if (t.kind !== 'hero') { FX.hit(t.x, y, t.z, 0xff2a3a, false); FX.sparks(t.x, y, t.z, { n: 6, color: 0xffffff, color2: 0xff2a3a, speed: [3, 8], life: [0.12, 0.3], w: 0.06 }); return; }
+  SFX.at('soulreap', t.x, t.z, 1); SFX.at('bigcut', t.x, t.z, 0.7);
+  const m = new THREE.Mesh(FX.geo.blade, new THREE.MeshBasicMaterial({ color: 0x1a0408, transparent: true })), gl = new THREE.Mesh(FX.geo.blade, new THREE.MeshBasicMaterial({ color: 0xff2a3a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); gl.userData.own = true; gl.scale.setScalar(1.18); m.add(gl); m.rotation.set(Math.PI / 2, rand(TAU), 0);
+  FX.add(m, 0.75, (k, me, dt, en) => { const q = Math.min(1, en.t / 0.1), f = en.t > 0.45 ? (en.t - 0.45) / 0.3 : 0; me.position.set(t.x, lerp(11, 1.6, q * q), t.z); me.scale.set(0.75, 0.75, 2.3); me.material.opacity = 1 - f; gl.material.opacity = 0.8 * (1 - f); });
+  after(0.1, () => {
+    FX.text(t.x, t.height + 1.6, t.z, 'КАЗНЬ', '#ff4a5a', 24); FX.ring(t.x, t.z, { r0: 0.4, r1: 4.5, color: 0xff2a3a, life: 0.45, tex: 'ringThin' }); FX.ring(t.x, t.z, { r0: 0.3, r1: 3, color: 0x5a0610, life: 0.5, tex: 'shock', op: 0.6 });
+    FX.ripple(t.x, y, t.z, 1.0); FX.shock(t.x, t.z, 4, 1, 0.3); FX.scorch(t.x, t.z, 2.2, 0xff2a3a, 5);
+    FX.sparks(t.x, y, t.z, { n: 30, color: 0xffffff, color2: 0xff2a3a, speed: [6, 18], life: [0.2, 0.55], w: 0.1, ring: true }); FX.burst(t.x, y, t.z, { n: 14, color: 0xff5060, color2: 0x4a060c, speed: [2, 8], life: [0.4, 0.8], size: [0.4, 0.05], grav: -12 });
+    if (typeof akCut === 'function') for (let i = 0; i < 2; i++) akCut(t.x, y, t.z, 4.6, rand(TAU), 0.9 - i * 1.8, 0.28, 0xff2a3a, { slit: true });
+    if (G.player && (src === G.player || t === G.player)) { FX.hitstop(0.1); FX.shake(0.5); FX.punch(0.7); }
+  });
+}
 function chillHit(src, t, basic) {
   const old = t.buffs.find(b => b.id === 'chill'), b = addBuff(t, { id: 'chill', dur: 4, healCut: src.chill, slow: Math.max(basic ? 0.2 : 0, old ? old.slow || 0 : 0), src }); if (!b) return;
   if (FX.near(t.x, t.z, 45)) { b.fx = FX.aura(t, 0x9fdcff, 4, t.radius + 0.55, 'ringThin', -2); if (Math.random() < 0.5) FX.burst(t.x, t.height * 0.7, t.z, { n: 3, color: 0xdff4ff, color2: 0x4a90c0, speed: [0.3, 1.2], life: [0.4, 0.8], size: [0.22, 0.03], grav: -2, rad: 0.6 }); }

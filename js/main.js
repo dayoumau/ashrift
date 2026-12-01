@@ -139,7 +139,7 @@ function beginAim(i) {
   const ab = G.player.def.abilities[i];
   if (ab.ind.type === 'self') { castAbility(G.player, i, { x: G.player.x, z: G.player.z }); return; }
   if (ab.ind.type === 'note') { UI.toggleNote(); return; }   // a name is picked from a list, not aimed
-  if (ab.global && G.aim !== i) UI.msg((ab.range ? 'Дальнее умение' : 'Глобальное умение') + ': укажите ' + (ab.ind.type === 'line' ? 'направление' : 'точку') + ' на поле или на мини-карте');
+  if (ab.global && G.aim !== i) UI.msg((ab.range ? 'Дальнее умение' : 'Глобальное умение') + ': укажите ' + (ab.ind.type === 'line' ? 'направление' : (ab.ind.type === 'target' ? 'вражеского героя' : 'точку')) + ' на поле или на мини-карте');
   if (ab.ind.type === 'vector' && G.aim !== i) G.vStart = vecStart(G.player, ab);   // a vector: the key press fixes where the line starts, the mouse then gives its direction
   G.aim = i;
 }
@@ -159,16 +159,22 @@ function releaseAim(i) {
   if (ab.ind.type === 'target') {
     const f = u => tgtOk(P, ab, u);
     pt.unit = pickUnit(f, 30);
+    if (ab.global) {   // a global ability aimed at a hero: whoever is under the cursor, else the enemy hero nearest to the spot pointed at (on the field or on the minimap)
+      if (!pt.unit) { let bd = 16; for (const u of G.heroes) if (u.alive && !u.gone && f(u)) { const d = dist(u.x, u.z, ap.x, ap.z); if (d < bd) { bd = d; pt.unit = u; } } }
+      if (!pt.unit) { UI.msg('Наведите на вражеского героя — на поле или на мини-карте'); SFX.play('deny'); return; }
+      castAbility(P, i, pt); return;
+    }
     if (!pt.unit) { let bd = 9; for (const u of G.units) if (u.alive && f(u) && udist(P, u) < abRange(P, ab) + u.radius + 0.5) { const d = dist(u.x, u.z, G.mx, G.mz) - (u.kind === 'hero' ? 3 : 0); if (d < bd) { bd = d; pt.unit = u; } } }
     if (!pt.unit) { UI.msg(ab.ind.hero ? 'Наведите на вражеского героя' : 'Нет цели под курсором'); SFX.play('deny'); return; }
-    if (udist(P, pt.unit) > abRange(P, ab) + pt.unit.radius + 0.6) { UI.msg('Цель слишком далеко'); SFX.play('deny'); return; }
+    // out of reach: he walks up to the target and casts when he gets there
+    if (udist(P, pt.unit) > abRange(P, ab) + pt.unit.radius + 0.6) { const t = pt.unit; P.order = { type: 'cast', i, tgt: t, rp: 0 }; FX.ring(t.x, t.z, { r0: t.radius + 1.6, r1: t.radius + 0.4, color: 0xecc56f, life: 0.35 }); return; }
   } else if (ab.ind.type === 'any') {
     // either an allied hero or an enemy unit: whatever is under the cursor, else the nearest one to it, else yourself
     const f = u => !u.struct && (u.team !== P.team || u.kind === 'hero'), rng = abRange(P, ab);
     pt.unit = pickUnit(f, 30);
     if (!pt.unit) { let bd = 6; for (const u of G.units) if (u.alive && f(u) && udist(P, u) < rng + u.radius + 0.5) { const d = dist(u.x, u.z, G.mx, G.mz) - (u.kind === 'hero' ? 2 : 0); if (d < bd) { bd = d; pt.unit = u; } } }
     if (!pt.unit) pt.unit = P;
-    if (udist(P, pt.unit) > rng + pt.unit.radius + 0.6) { UI.msg('Цель слишком далеко'); SFX.play('deny'); return; }
+    if (udist(P, pt.unit) > rng + pt.unit.radius + 0.6) { const t = pt.unit; P.order = { type: 'cast', i, tgt: t, rp: 0 }; FX.ring(t.x, t.z, { r0: t.radius + 1.6, r1: t.radius + 0.4, color: 0xecc56f, life: 0.35 }); return; }
   } else if (ab.ind.type === 'ally') {
     let b = P, bd = 4.5; for (const u of G.heroes) if (u.alive && u.team === P.team && udist(P, u) < abRange(P, ab) + 1) { const d = dist(u.x, u.z, G.mx, G.mz); if (d < bd) { bd = d; b = u; } } pt.unit = b;
   }
@@ -208,7 +214,7 @@ function actDown(act) {
   const P = G.player;
   if (AB[act] !== undefined) beginAim(AB[act]);
   else if (act === 'grab') grabStart();
-  else if (act === 'ping') PING.start();
+  else if (act === 'ping') { if (!UI.tipAb) PING.start(); }   // over an ability slot the same key (Alt) only opens the numbers in its tooltip
   else if (act === 'swap') { if (P.def.swap) P.def.swap(P, true); }
   else if (act === 'recall') UI.recall();
   else if (act === 'stop') { P.order = null; P.path = null; P.moving = false; }
@@ -264,13 +270,14 @@ function bindInput(cv) {
   addEventListener('auxclick', e => e.preventDefault());
   addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('mouseleave', () => { mouse.rmb = false; });
-  addEventListener('blur', () => { mouse.rmb = false; grabEnd(); PING.cancel(); for (const k in keys) keys[k] = false; G.aim = -1; UI.showScore(false); });
+  addEventListener('blur', () => { mouse.rmb = false; grabEnd(); PING.cancel(); for (const k in keys) keys[k] = false; G.aim = -1; UI.showScore(false); UI.setAlt(false); });
   cv.addEventListener('wheel', e => e.preventDefault(), { passive: false });   // the wheel does not zoom: the camera height is fixed
   addEventListener('keydown', e => {
     const c = e.code;
     // rebinding: the next key pressed becomes the new binding (Esc cancels)
     if (UI.capture) { e.preventDefault(); e.stopPropagation(); if (c !== 'Escape') { setBind(UI.capture, c); SFX.play('ui'); } UI.endCapture(); return; }
     keys[c] = true;
+    if (c === 'AltLeft' || c === 'AltRight') { e.preventDefault(); UI.setAlt(true); }   // Alt held: ability tooltips show their numbers level by level
     // in the menu Esc steps back toward the home screen
     if (G.state === 'menu' && c === 'Escape' && PROF.closeReport()) return;
     if (G.state === 'menu' && c === 'Escape' && !$('menu').hidden && $('savecode').hidden && UI.scr && UI.scr !== 'home') { SFX.init(); SFX.play('ui'); UI.back(); return; }
@@ -283,7 +290,7 @@ function bindInput(cv) {
     if (e.shiftKey && AB[act] !== undefined) { if (!e.repeat) learnAbility(AB[act]); return; }   // Shift + ability key spends a skill point
     if (act && !e.repeat) actDown(act);
   });
-  addEventListener('keyup', e => { const c = e.code; keys[c] = false; if (KEYMAP[c]) { if (G.state === 'play') e.preventDefault(); actUp(KEYMAP[c]); } });
+  addEventListener('keyup', e => { const c = e.code; keys[c] = false; if (c === 'AltLeft' || c === 'AltRight') { e.preventDefault(); UI.setAlt(false); } if (KEYMAP[c]) { if (G.state === 'play') e.preventDefault(); actUp(KEYMAP[c]); } });
 }
 function updateIndicators() {
   const P = G.player, on = G.state === 'play' && G.aim >= 0 && P && !P.dead;

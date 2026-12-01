@@ -965,6 +965,16 @@ const HEADS = {
     for (const [x, h, rz] of [[-0.19, 0.3, 0.3], [-0.12, 0.36, 0.18], [-0.05, 0.26, 0.05], [0.03, 0.17, -0.12]]) k.c(0.066, h, 4, hair, x, 0.25 - h * 0.3, 0.212, Math.PI - 0.1, 0, rz);
     for (const [x, rx, rz] of [[-0.12, -0.9, 0.25], [0.0, -1.0, 0], [0.12, -0.9, -0.25]]) k.c(0.08, 0.26, 4, hair, x, 0.27, -0.1, rx, 0, rz);
   },
+  raaz(k, C) { // an ancient warrior risen from the dead: a bronze helm gone green with age — a tall crest of dark red horsehair running front to back, long cheek guards,
+    // a nose guard; in the T-shaped opening a grey dried face with two burning eyes and bared teeth
+    const br = C.met || 0xa8884a, brd = 0x6e5a30, vd = 0x4a8a78, crest = 0x6a1410, dead = C.skin || 0x8a8478, pit = 0x0c0a0a;
+    k.b(0.42, 0.46, 0.4, dead, 0, -0.01, 0).t(0.5, 0.5, 0.54, 0.54, 0.3, br, 0, 0.19, -0.01).b(0.56, 0.06, 0.56, brd, 0, 0.07, -0.01)
+      .b(0.06, 0.28, 0.07, br, 0, -0.04, 0.235).b(0.5, 0.5, 0.14, br, 0, -0.06, -0.21).b(0.1, 0.03, 0.03, vd, -0.14, 0.2, 0.262).b(0.08, 0.06, 0.03, vd, 0.16, 0.26, 0.26)
+      .b(0.07, 0.07, 0.56, brd, 0, 0.36, -0.03).t(0.07, 0.46, 0.07, 0.6, 0.24, crest, 0, 0.5, -0.05).b(0.07, 0.5, 0.14, crest, 0, 0.16, -0.36, 0.22)
+      .y(0.2, 0.25, 0.1, 7, dead, 0, -0.28, 0).b(0.3, 0.05, 0.02, pit, 0, -0.16, 0.2);
+    for (const s of [-1, 1]) k.b(0.12, 0.055, 0.03, pit, s * 0.1, 0.03, 0.205).b(0.065, 0.03, 0.03, C.GL, s * 0.1, 0.03, 0.214).b(0.15, 0.36, 0.08, br, s * 0.175, -0.13, 0.19, 0, -s * 0.22, 0).b(0.07, 0.46, 0.38, br, s * 0.24, -0.05, -0.03).b(0.03, 0.3, 0.03, brd, s * 0.105, -0.13, 0.232);
+    for (let i = -2; i <= 2; i++) k.b(0.028, 0.05, 0.02, 0xe0d8c0, i * 0.04, -0.155, 0.208);
+  },
   gambler(k, C) { // a gambler who never folds: bleached hair shaved dark at the sides and combed up into a tall quiff, heavy dark brows drawn down, narrowed eyes,
     // a wide grin with one gold tooth, a plaster on the cheek, a gold ring in the ear
     const hair = C.hair || 0xf0e2a0, root = 0x3a2c1c, wh = 0xf2eee8, iris = 0x4a3a2a, gold = 0xf2c84a, lip = 0x3a1818;
@@ -1387,6 +1397,17 @@ function buildHero(L, teamColor) {
         .i(0.085, rope, -0.22 * b, 0.26, 0.31 * b).b(0.055, 0.3, 0.055, rope, -0.27 * b, 0.07, 0.31 * b, 0, 0, 0.18).b(0.055, 0.24, 0.055, rope, -0.17 * b, 0.1, 0.31 * b, 0, 0, -0.12)
         .b(0.1, 0.26, 0.015, tal, 0.2 * b, 0.04, 0.3 * b, 0, 0, 0.06).b(0.014, 0.17, 0.018, red, 0.2 * b, 0.05, 0.309 * b, 0, 0, 0.06).b(0.05, 0.014, 0.018, red, 0.2 * b, 0.1, 0.309 * b, 0, 0, 0.06)
         .b(0.1, 0.22, 0.015, tal, 0.33 * b, 0.05, 0.27 * b, 0, 0.5, -0.1).b(0.014, 0.14, 0.018, red, 0.334 * b, 0.06, 0.279 * b, 0, 0.5, -0.1);
+      break; }
+    // an ancient cuirass: a bronze breastplate shaped like a chest, green in patches, cracked open on one side with hatred glowing in the crack; a belt of leather strips front and back
+    // with a bronze stud on each; a broken arrow still in the back plate
+    case 'ancient': { const br = met, brd = 0x6e5a30, vd = 0x4a8a78, lea = 0x4a3020, lea2 = 0x5a3a26;
+      kb.t(0.86 * b, 0.14, 0.62 * b, 0.1, 0.46, br, 0, 0.82, 0.22 * b).b(0.5 * b, 0.14, 0.08, br, 0, 0.5, 0.2 * b).b(0.44 * b, 0.12, 0.08, brd, 0, 0.36, 0.19 * b).b(0.03, 0.34, 0.03, brd, 0, 0.8, 0.3 * b)
+        .b(0.28 * b, 0.03, 0.03, brd, -0.16 * b, 0.92, 0.295 * b, 0, 0, 0.25).b(0.28 * b, 0.03, 0.03, brd, 0.16 * b, 0.92, 0.295 * b, 0, 0, -0.25)
+        .b(0.035, 0.26, 0.03, GL, 0.12 * b, 0.7, 0.3 * b, 0, 0, 0.5).b(0.035, 0.16, 0.03, GL, 0.03 * b, 0.58, 0.29 * b, 0, 0, -0.6).b(0.03, 0.1, 0.03, GL, 0.2 * b, 0.6, 0.285 * b, 0, 0, -0.3)
+        .b(0.14 * b, 0.1, 0.03, vd, -0.22 * b, 0.66, 0.29 * b).b(0.1 * b, 0.08, 0.03, vd, 0.27 * b, 0.92, 0.283 * b)
+        .t(0.88 * b, 0.1, 0.62 * b, 0.08, 0.42, brd, 0, 0.8, -0.24 * b).y(0.3 * b, 0.4 * b, 0.12, 8, br, 0, 1.04, 0)
+        .b(0.82 * b, 0.1, 0.54 * b, lea, 0, 0.18, 0).b(0.14, 0.12, 0.06, br, 0, 0.18, 0.28 * b).b(0.025, 0.42, 0.025, 0x7a6a50, -0.2 * b, 1.0, -0.36 * b, 0.6, 0, 0.3);
+      for (let i = -3; i <= 3; i++) kb.b(0.1 * b, 0.36, 0.04, i % 2 ? lea : lea2, i * 0.105 * b, -0.06, 0.255 * b, 0.08).b(0.1 * b, 0.34, 0.04, i % 2 ? lea2 : lea, i * 0.105 * b, -0.05, -0.255 * b, -0.08).b(0.035, 0.035, 0.05, br, i * 0.105 * b, -0.2, 0.264 * b);
       break; }
     // a gambler's bomber: a black jacket with a bright ribbed collar, hem and lining, worn open over a bare chest; a gold chain with a white die on it,
     // three glowing sevens across the back
@@ -2136,6 +2157,7 @@ function buildHero(L, teamColor) {
   if (L.weapon === 'elfstaff') { const s = glowSprite(0xff4058, 0.8); s.position.set(0, 1.98, 0.14); rig.wpn.add(s); rig.gem = s; }
   if (L.weapon === 'crystalgun') { const s = glowSprite(L.glow, 0.1); s.position.set(0, 0.06, 0.72); handR.add(s); rig.pmz = s; }
   if (L.weapon === 'zangetsu') rig.tipR = new THREE.Vector3(0, 0.1, 2.05);
+  if (L.chest === 'ancient') { const s = glowSprite(L.glow, 0.4); s.position.set(0.1 * b, 0.66, 0.36 * b); body.add(s); rig.hateG = s; }   // the hatred in the crack of the cuirass: it burns brighter as the measure fills (u.rzHate)
   if (L.head === 'gambler') { const e = []; for (const sd of [-1, 1]) { const s = glowSprite(L.glow, 0.01); s.position.set(sd * 0.088, 0.027, 0.235); head.add(s); e.push(s); } rig.jEyes = e; }   // his eyes burn while the jackpot plays
   if (L.weapon === 'twinsoul') { const s = glowSprite(0xff2a3a, 0.9); s.position.set(0, 0.01, 0.9); handL.add(s); rig.sblade = s; rig.tipR = new THREE.Vector3(0, 0.02, 1.9); }   // the spirit blade burns (rig.sblade — brighter while his soul is out of the body)
   if (L.weapon === 'soulscythe') { const s = glowSprite(L.glow, 0.7); s.position.set(0, -0.02, 2.6); handR.add(s); rig.seye = s; rig.tipR = new THREE.Vector3(0, -(L.form === 1 ? 1.5 : 1.3), L.form === 2 ? 2.0 : 1.75); }   // the eye of the scythe (rig.seye)
@@ -2738,6 +2760,7 @@ function animHero(u, dt) {
   if (r.gEyes) { const s = u.eyeT > t ? 0.2 + Math.sin(t * 22) * 0.03 : (u.eyeLow ? 0.06 : 0.01); for (const e of r.gEyes) e.scale.setScalar(s); }
   if (r.orb) r.orb.position.y += (1.05 + Math.sin(t * 2.4) * 0.12 - r.orb.position.y) * 0.2;
   if (!r.hold && (az || r.azOn)) { const kz = Math.min(1, dt * 20); r.armL.rotation.z += (-az - r.armL.rotation.z) * kz; r.armR.rotation.z += (az - r.armR.rotation.z) * kz; r.azOn = Math.abs(r.armR.rotation.z) > 0.004; }   // only rigs that have used it are touched: gunners' arms are solved once and must stay as they are
+  if (r.hateG) r.hateG.scale.setScalar(0.25 + (u.rzHate || 0) / 500 * 1.5 + Math.sin(t * 6 + (u.id || 0)) * 0.05 * (1 + (u.rzHate || 0) / 250));
   if (r.jEyes) { const s = u.jackT > t ? 0.2 + Math.sin(t * 16) * 0.05 : 0.01; for (const e of r.jEyes) e.scale.setScalar(s); }
   if (r.sblade) r.sblade.scale.setScalar((u.soulT > t ? 1.7 + Math.sin(t * 24) * 0.25 : 0.8 + Math.sin(t * 4 + (u.id || 0)) * 0.1) + (a.castT > 0 ? 0.4 : 0));
   if (r.seye) r.seye.scale.setScalar(0.6 + Math.sin(t * 3 + (u.id || 0)) * 0.1 + (a.castT > 0 || a.atkT > 0 ? 0.6 : 0));
