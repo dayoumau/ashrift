@@ -201,7 +201,7 @@ function sorStepOn(h) {
   h.sorStep = { base: G.time + 1.5, max: G.time + 5, healed: false, heal: D(h, 60, 16, 0.35, 0), tr: 0, f };
   h.ghostT = G.time + 0.3; h.phase = true; sorTint(h, true);
   addBuff(h, { id: 'sorstep', dur: 5.2, ms: f === 2 ? 0.75 : 0.4, src: h });
-  const p = h.path && h.path.length ? h.path[h.path.length - 1] : null; if (p && h.order && h.order.type === 'move') setMove(h, p.x, p.z);
+  const p = h.path && h.path.length ? h.path[h.path.length - 1] : null; if (p && h.order && h.order.type === 'move') { const c = h === G.player && !h.ai && h.moveClick ? h.moveClick : p; setMove(h, c.x, c.z); }
   SFX.at('sorstep', h.x, h.z, 0.8);
   if (FX.near(h.x, h.z, 55)) { FX.ring(h.x, h.z, { r0: 2.4, r1: 0.5, color: col, life: 0.3, tex: 'ringThin' }); FX.ring(h.x, h.z, { r0: 0.3, r1: 2.2, color: deep, life: 0.35, tex: 'shock', op: 0.6 }); sorSmoke(h.x, 0.8, h.z, f, 8); dshGhost(h, deep, 0.4, 0.5); }
 }

@@ -112,7 +112,7 @@ function pickUnit(filter, slack) {
 }
 function playerMove(x, z) {
   const P = G.player; if (!P || P.dead || G.over) return;
-  const q = NAV.nearest(x, z); setMove(P, q.x, q.z); P.order = { type: 'move' };
+  P.moveClick = { x, z }; const thru = P.ghostT > G.time || P.flyT > G.time, q = thru ? { x, z } : NAV.nearest(x, z); setMove(P, q.x, q.z); P.order = { type: 'move' };   // walking through walls: straight to the very point clicked, even inside a wall
 }
 function command(marker) {
   const P = G.player; if (!P || P.dead || G.over || G.paused) return;
@@ -124,7 +124,7 @@ function command(marker) {
     P.order = { type: 'attack', tgt: t, rp: 0 }; if (marker) FX.ring(t.x, t.z, { r0: t.radius + 1.6, r1: t.radius + 0.4, color: 0xff5148, life: 0.35 });
   } else {
     playerMove(G.mx, G.mz);
-    if (marker) { const q = NAV.nearest(G.mx, G.mz); FX.ring(q.x, q.z, { r0: 1.5, r1: 0.3, color: 0x7dffa8, life: 0.35 }); FX.ring(q.x, q.z, { r0: 0.2, r1: 1.1, color: 0x7dffa8, life: 0.3, tex: 'fill', op: 0.5 }); }
+    if (marker) { const q = P.ghostT > G.time || P.flyT > G.time ? { x: G.mx, z: G.mz } : NAV.nearest(G.mx, G.mz); FX.ring(q.x, q.z, { r0: 1.5, r1: 0.3, color: 0x7dffa8, life: 0.35 }); FX.ring(q.x, q.z, { r0: 0.2, r1: 1.1, color: 0x7dffa8, life: 0.3, tex: 'fill', op: 0.5 }); }
   }
 }
 function canCast(i, quiet) {

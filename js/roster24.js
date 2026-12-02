@@ -233,6 +233,7 @@ function hytWall(h, dir) {
   } });
 }
 /* ----- E: the dash through an enemy ----- */
+const HYT_EQ = 0.6;   // how long after «Скользящий клинок» ends a «Стальная буря» still becomes the circle
 function hytSweep(h, t, dmg) {
   const n = h.hyE && G.time < h.hyE.until ? h.hyE.n : 0, a = angTo(h.x, h.z, t.x, t.z), L = 5, D2 = { q: null }; let k = 0;
   (t.hyLock || (t.hyLock = {}))[h.id] = G.time + 8; h.hyE = { n: Math.min(2, n + 1), until: G.time + 5 }; h.hyDash = D2;
@@ -328,12 +329,12 @@ HEROES.push(
     onDeath(h) { h.hyDash = null; h.hySt = null; h.yOff = 0; },
     tick(h) {
       const d = dist(h.x, h.z, h.hyPx, h.hyPz); if (d > 0 && d < 3 && h.hyFlow < 100) h.hyFlow = Math.min(100, h.hyFlow + d * 100 / (44 - h.level)); h.hyPx = h.x; h.hyPz = h.z;
-      const D2 = h.hyDash; if (D2 && !h.dash) { h.hyDash = null; if (D2.q) hytSpin(h, D2.q); }   // the dash is over (or was cut short): a tempest asked for on the way is delivered here
+      const D2 = h.hyDash; if (D2 && !h.dash) { if (D2.q) { h.hyDash = null; hytSpin(h, D2.q); } else if (!D2.end) D2.end = G.time; else if (G.time > D2.end + HYT_EQ) h.hyDash = null; }   // the dash is over (or was cut short): a tempest asked for on the way, or within HYT_EQ after it, becomes the circle
     },
     abilities: [
       {
         key: 'Q', name: 'Стальная буря', icon: 'hytq', cd: 4, cost: 0, costText: 'без маны', range: 5.5, noReach: true, ind: { type: 'line', w: 1.6, fixed: true }, anim: 'thrust', animDur: 0.3, lock: 0.14, ai: { t: 'shot', sp: 60, farm: true }, active: h => hytStacks(h) >= 2, dashCast: h => !!h.hyDash,
-        desc: 'Выпад по линии длиной 5.5: физический урон, может нанести критический удар. Попадание копит заряд (6 сек). С двумя зарядами следующая «Стальная буря» выпускает <b>вихрь</b>: он летит на 11, бьёт всех на пути и подбрасывает на 0.9 сек. Если применить во время «Скользящего клинка», удар придётся по кругу в конце рывка (с двумя зарядами — подбрасывает всех в круге). Перезарядка сокращается скоростью атаки (от 4 сек до 1.33 сек).',
+        desc: 'Выпад по линии длиной 5.5: физический урон, может нанести критический удар. Попадание копит заряд (6 сек). С двумя зарядами следующая «Стальная буря» выпускает <b>вихрь</b>: он летит на 11, бьёт всех на пути и подбрасывает на 0.9 сек. Если применить во время «Скользящего клинка» или в течение 0.6 сек после него, удар придётся по кругу в конце рывка (с двумя зарядами — подбрасывает всех в круге). Перезарядка сокращается скоростью атаки (от 4 сек до 1.33 сек).',
         cast(h, p) {
           const d = D(h, 20, 12, 1.0, 0), n = hytStacks(h), cd = Math.max(1.33, 4 * sgrAs(h));
           if (h.hyDash) { h.hyDash.q = { d, gale: n >= 2 }; if (n >= 2) h.hySt = null; return { cd }; }

@@ -7,7 +7,7 @@
        stuns him for two seconds, takes a fifth of his health and comes away with 200 hatred. ===== */
 const RAZ = { c: 0xff5a2a, deep: 0x8a1a08, hot: 0xffb060, dark: 0x2a0a06, bronze: 0xa8884a };
 const RAZ_LOOK = { bulk: 1.2, h: 1.08, scale: 1.14, c1: 0x5a2a20, c2: 0x3a3028, c3: 0x241c16, skin: 0x8a8478, hands: 0x8a8478, cuff: 0x6e5a30, metal: RAZ.bronze, glow: RAZ.c, head: 'raaz', chest: 'ancient', legs: 'greaves', sh: 'plate', weapon: 'spear', wc: 'thrust', cape: 0x5a1410 };
-const RAZ_MAX = 500, RAZ_GAIN = 0.2;   // the cap of the measure; hatred per point of health lost
+const RAZ_MAX = 500, RAZ_GAIN = 0.13;   // the cap of the measure; hatred per point of health lost
 function razHate(h, n) { h.rzHate = clamp((h.rzHate || 0) + n, 0, RAZ_MAX); }
 function razEmbers(x, y, z, n, rad) { if (FX.near(x, z, 50)) FX.sparks(x, y, z, { n, color: RAZ.hot, color2: RAZ.c, speed: [0.5, 2.5], life: [0.4, 0.9], up: 3, grav: -2, drag: 1, rad: rad || 0.6, w: 0.07, stretch: 0.05 }); }
 /* ----- Q: the spear ----- */
@@ -90,10 +90,10 @@ HEROES.push(
   {
     id: 'raaz', name: 'Рааз', title: 'Восставший из мёртвых', role: 'front', roleName: 'Танк', build: 'tank', bars: [3, 5, 4, 3], diffc: 2, hitSfx: 'spear',
     lore: 'Рааз был воином задолго до того, как у Разлома появилось имя. Его похоронили стоя, с копьём в руке, — и когда земля треснула, он вышел из неё таким же, каким лёг: в позеленевшей бронзе, с дырой в панцире и с той же злостью. Он не помнит, за кого воевал. Помнит только, что каждая рана делает его сильнее, а лучший способ найти хорошую драку — выбрать врага и идти к нему, пока не дойдёшь.',
-    look: RAZ_LOOK, stats: ST(720, 96, 280, 32, 56, 3.2, 33, 3.5, 0.68, 8.6, 3.0),
-    innate: { name: 'Воля к сражениям', icon: 'rzinn', desc: 'Получая урон, Рааз копит ненависть — пятую часть потерянного здоровья, до 500. Она не убывает сама и вся уходит в умение «Ненависть». Чем полнее мера, тем ярче горит трещина в его панцире.', count: h => Math.floor(h.rzHate || 0) || '' },
+    look: RAZ_LOOK, stats: ST(780, 102, 280, 32, 56, 3.2, 36, 3.8, 0.68, 8.6, 3.0),
+    innate: { name: 'Воля к сражениям', icon: 'rzinn', desc: 'Получая урон, Рааз копит ненависть — 13% урона, который по нему пришёлся (до брони, щитов и любых снижений), до 500. Она не убывает сама и вся уходит в умение «Ненависть». Чем полнее мера, тем ярче горит трещина в его панцире.', count: h => Math.floor(h.rzHate || 0) || '' },
     init(h) { h.rzHate = 0; },
-    onHurt(h, src, d) { if (d > 0) razHate(h, d * RAZ_GAIN * (h.rzRageT > G.time ? h.rzRageK || 1 : 1)); },   // «Агрессия» fills the measure faster
+    onRawHit(h, src, d) { if (d > 0) razHate(h, d * RAZ_GAIN * (h.rzRageT > G.time ? h.rzRageK || 1 : 1)); },   // the blow as it was swung, before armour, shields and any reduction; «Агрессия» fills the measure faster
     onDeath(h) { if (h.rzHunt) razHuntEnd(h, false); h.rzRageT = 0; h.rig.handR.visible = true; },
     tick(h, dt) {
       if (h.rzRageT > G.time) { for (const b of h.buffs) if (b.slow) b.dead = true; if (FX.near(h.x, h.z, 45) && Math.random() < dt * 14) razEmbers(h.x, 0.5, h.z, 1, 0.8); }
@@ -159,5 +159,10 @@ Object.assign(GLYPH, {
   // two blades crossed in a whirl
   twinblades(T) { T.sword(-18, 18, 16, -16, 6); T.sword(18, 18, -16, -16, 6); T.al(0.5, () => { T.A(0, 0, 25, 0.3, 1.3, 3); T.A(0, 0, 25, 3.4, 4.4, 3); }); },
   // a drop of amber with something caught in it
+  // item glyphs, v0.76: an hourglass; an astrolabe; a clock face with a gap in its rim; a goblet with a drop of blood
+  hglass(T) { T.S(4.5, -16, -24, 16, -24); T.S(4.5, -16, 24, 16, 24); T.P(-13, -21, 13, -21, 0, -1); T.P(-13, 21, 13, 21, 0, 1); T.al(0.5, () => T.S(2, 0, -2, 0, 14)); },
+  astrolabe(T) { T.A(0, 0, 20, 0, 6.29, 4); T.A(0, 0, 11, 0, 6.29, 2.5); T.S(3, 0, -25, 0, 25); T.S(3, -25, 0, 25, 0); T.C(0, 0, 4.5); T.hi(() => T.S(2.5, -12, -15, 13, 14)); },
+  timeless(T) { T.A(0, 0, 21, 0.7, 5.6, 5); T.S(4, 0, 0, 0, -13); T.S(4, 0, 0, 10, 6); T.C(0, 0, 3.5); T.al(0.55, () => { T.C(17, -13, 3.5); T.C(22, -4, 2.5); }); },
+  chalice(T) { T.P(-17, -20, 17, -20, 8, 0, -8, 0); T.S(4, 0, 0, 0, 16); T.S(5, -11, 19, 11, 19); T.cut(() => T.drop(0, -10, 0.55)); },
   amber(T) { T.drop(0, 4, 2); T.cut(() => { T.C(0, 8, 4.5); T.S(2, -6, 2, 6, 14); T.S(2, 6, 2, -6, 14); }); T.hi(() => T.A(0, 4, 14, 3.4, 4.3, 2)); }
 });

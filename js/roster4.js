@@ -49,6 +49,27 @@ function rauCut(cx, cz, ang, L, y) {
   FX.warp('line', x0, y, z0, { ang, w: 2.2, len: L, str: 0.5, life: 0.3 }); FX.lineDecal(x0, z0, ang, L, 0.25, RAU.c, 0.7);
   for (let i = 0; i <= 5; i++) { const f = i / 5; after(f * 0.07, () => FX.sparks(x0 + sx * L * f, y, z0 + sz * L * f, { n: 3, color: 0xffd0d8, color2: RAU.c, speed: [3, 8], life: [0.15, 0.35], w: 0.08, dir: ang + HPI * (i % 2 ? 1 : -1), spread: 0.6 })); }
 }
+// the Cross, run with his own body: a side-step to the near end of the first diagonal, a cut along it, a hop back to the near end of the second, a cut along that.
+// The cross is square to the aim: its arms are L long at ±45°, its near ends level with where he stood, its far ends ~0.7 L ahead
+function rauCross(h, dir, dmg) {
+  const L = 11.3, s = Math.SQRT1_2, cx = h.x + Math.sin(dir) * L * s / 2, cz = h.z + Math.cos(dir) * L * s / 2, A = [dir + Math.PI / 4, dir - Math.PI / 4];
+  const P = (a, k) => ({ x: cx + Math.sin(a) * L / 2 * k, z: cz + Math.cos(a) * L / 2 * k });
+  let reset = false;
+  const cut = (k, next) => {
+    if (!h.alive) return; const a = A[k], b = P(a, 1), x0 = h.x, z0 = h.z;
+    SFX.at('shadowblade', h.x, h.z, 0.9); SFX.at('whoosh', h.x, h.z, 0.5); dshGhost(h, RAU.c, 0.3, 0.4);
+    dashTo(h, b.x, b.z, 46, { ribbon: RAU.c, w: 1.5,
+      trail: u => { if (FX.near(u.x, u.z, 45) && Math.random() < 0.5) dshGhost(u, RAU.c, 0.22, 0.3); },
+      onHit: e => { if (e.struct) return; const was = e.alive; damage(h, e, dmg, 0); if (was && !e.alive) reset = true; else if (e.alive && FX.near(e.x, e.z, 45)) FX.hit(e.x, 1.2, e.z, RAU.c, e.kind === 'hero'); },
+      onEnd: u => { rauCut((x0 + u.x) / 2, (z0 + u.z) / 2, a, Math.max(2, dist(x0, z0, u.x, u.z) + 1)); FX.shake(0.12); if (next) next(); } });
+  };
+  const hop = (pt, next) => { if (!h.alive) return; dashTo(h, pt.x, pt.z, 75, { ribbon: false, onEnd: () => next() }); };
+  const end = () => {
+    if (FX.near(cx, cz, 50)) { FX.glow(cx, 1.1, cz, 4.2, RAU.c, 0.25, 'star'); FX.ring(cx, cz, { r0: 0.3, r1: 3.4, color: RAU.c, life: 0.35, tex: 'shock' }); }
+    if (reset && h.alive) { h.cd[1] = 0; if (FX.near(h.x, h.z, 45)) { FX.text(h.x, h.height + 1.2, h.z, 'ЕЩЁ', '#ff5a6a', 18); FX.ring(h.x, h.z, { r0: 2, r1: 0.3, color: RAU.c, life: 0.3, tex: 'ringThin' }); } SFX.at('blood', h.x, h.z, 0.55); }
+  };
+  hop(P(A[0], -1), () => cut(0, () => hop(P(A[1], -1), () => cut(1, end))));
+}
 // sunder: two streams of soul twist between them, his crimson going out, the victim's pale torn back to him
 function rauSunderFx(h, t) {
   const A = { x: h.x, z: h.z }, B = { x: t.x, z: t.z }, d = dist(A.x, A.z, B.x, B.z) || 1, px = (B.z - A.z) / d, pz = -(B.x - A.x) / d;
@@ -273,19 +294,10 @@ HEROES.push(
         }
       },
       {
-        key: 'W', name: 'Крест', icon: 'raucross', cd: 9, cost: 55, range: 6, noReach: true, ind: { type: 'line', w: 5.3, len: 6, fixed: true }, anim: 'cross', animDur: 0.6, lock: 0.38, ai: { t: 'cone', farm: true },
-        desc: 'Два разреза чёрным мечом крест-накрест перед собой: каждый наносит физический урон всем на своей линии (кто стоит в центре креста, получает оба). Если от «Креста» кто-нибудь умрёт, умение сразу перезаряжается.',
+        key: 'W', name: 'Крест', icon: 'raucross', cd: 9, cost: 55, range: 8, noReach: true, ind: { type: 'line', w: 8, len: 8, fixed: true }, anim: 'cross', animDur: 0.7, lock: 0, ai: { t: 'cone', farm: true },
+        desc: 'Рауль сам прорезает перед собой огромный крест (8 вперёд и 8 в ширину): проносится по одной диагонали, перескакивает к началу второй и проносится по ней. Каждый, сквозь кого он прошёл, получает физический урон (кто стоит в центре креста, получает оба удара). Рауль заканчивает умение впереди, у дальнего конца креста. Если от «Креста» кто-нибудь умрёт, умение сразу перезаряжается.',
         cast(h, p) {
-          const dir = p.dir, cx = h.x + Math.sin(dir) * 3.2, cz = h.z + Math.cos(dir) * 3.2, L = 7.6, dmg = D(h, 62, 13, 0.75); let reset = false;
-          [dir + Math.PI / 4, dir - Math.PI / 4].forEach((a, k) => after(0.14 + k * 0.29, () => {
-            if (!h.alive) return; const sx = Math.sin(a), sz = Math.cos(a), x0 = cx - sx * L / 2, z0 = cz - sz * L / 2;
-            for (const e of stripHits(h, x0, z0, a, L, 0.75)) { const was = e.alive; damage(h, e, dmg, 0); if (was && !e.alive) reset = true; else if (e.alive && FX.near(e.x, e.z, 45)) FX.hit(e.x, 1.2, e.z, RAU.c, e.kind === 'hero'); }
-            rauCut(cx, cz, a, L); SFX.at('shadowblade', cx, cz, 0.9); SFX.at('whoosh', cx, cz, 0.5); FX.shake(0.12);
-            if (k === 1) {
-              if (FX.near(cx, cz, 50)) { FX.glow(cx, 1.1, cz, 3.4, RAU.c, 0.25, 'star'); FX.ring(cx, cz, { r0: 0.3, r1: 2.6, color: RAU.c, life: 0.3, tex: 'shock' }); }
-              if (reset) { h.cd[1] = 0; if (FX.near(h.x, h.z, 45)) { FX.text(h.x, h.height + 1.2, h.z, 'ЕЩЁ', '#ff5a6a', 18); FX.ring(h.x, h.z, { r0: 2, r1: 0.3, color: RAU.c, life: 0.3, tex: 'ringThin' }); } SFX.at('blood', h.x, h.z, 0.55); }
-            }
-          }));
+          rauCross(h, p.dir, D(h, 54, 11, 0.65));
         }
       },
       {

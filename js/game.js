@@ -130,6 +130,7 @@ function damage(src, tgt, amt, type, o) {
   if (src && src.kind === 'hero' && !tgt.struct && !o.raw) d *= DMG_K[src.def.id] || 1;
   if (src && src.owner && tgt.kind === 'hero' && src.owner.kind === 'hero') { const ow = src.owner; ow.heroAggroT = G.time; tgt.dmgBy[ow.id] = G.time; if (ow.team !== tgt.team) ow.dmgHero += Math.min(d, tgt.hp); }   // a summoned shadow fights for its master
   if (src && src.scrit && !o.basic && !o.dot && !o.raw && !tgt.struct && Math.random() < src.scrit) { d *= 1.6; o.crit = true; }   // spell crit from items
+  if (tgt.def && tgt.def.onRawHit && tgt.kind === 'hero') tgt.def.onRawHit(tgt, src, d, type, o);   // a hero who reads the blow before any of his defences (Raaz)
   if (type !== 2 && !o.raw) { let ar = Math.max(0, tgt.arm); if (src) { if (type === 0 && src.apen) ar *= 1 - src.apen; else if (type === 1 && src.mpen) ar *= 1 - src.mpen; } d *= 100 / (100 + ar); }
   d *= tgt.dmgIn; if (type === 0 && tgt.physIn && !o.raw) d *= tgt.physIn;   // physical damage only (armour plates)
   if (tgt.def && tgt.def.preHurt && !o.raw) d = tgt.def.preHurt(tgt, src, d, type, o);   // a hero's own reduction that depends on the blow (Azzar: small spells are halved)
@@ -306,6 +307,7 @@ function recalcHero(h) {
   h.crit = Math.min(1, I('crit')); h.apen = Math.min(0.6, I('apen')); h.mpen = Math.min(0.6, I('mpen')); h.onhit = I('onhit'); h.slowHit = I('slowHit'); h.structDmg = I('structDmg');
   h.burn = I('burn'); h.omni = I('omni'); h.hpRegen = I('hpRegen'); h.manaRegen = I('manaRegen'); h.ten = Math.min(0.5, I('ten')); h.goldRate = I('gold'); h.lowShield = I('lowShield') > 0; h.castRange = I('castRange'); h.scrit = Math.min(1, I('scrit')); h.healPow = I('healPow'); h.tithe = Math.min(0.4, I('tithe')); h.chill = Math.min(0.6, I('chill')); h.grace = I('grace') > 0; h.execute = Math.min(0.05, I('execute')); h.bounty = I('bounty'); h.critHeal = Math.min(0.5, I('critHeal')); h.wound = Math.min(0.4, I('wound')); h.auras = h.items.map(id => ITEM[id]).filter(it => it.aura);
   if (h.def.onRecalc) h.def.onRecalc(h);   // a hero who reads his item stats his own way
+  let ck = 1; for (const id of h.items) { const c = ITEM[id].stats.cdr; if (c) ck *= 1 - c; } h.cdrK = Math.max(0.55, ck); if (h.cdrK < 1) h.haste = (100 + h.haste) / h.cdrK - 100;
   h.hp += Math.max(0, h.maxHp - om); h.mana += Math.max(0, h.maxMana - omm);
 }
 function respawn(h) {
@@ -342,6 +344,7 @@ function moveAlong(u, dt) {
 function stepToward(u, x, z, dt) {
   const dx = x - u.x, dz = z - u.z, d = Math.hypot(dx, dz); if (d < 0.05) { u.moving = false; return; }
   const st = Math.min(d, u.ms * dt), a0 = Math.atan2(dx, dz), look = Math.max(st, 1.1);
+  if (u.ghostT > G.time || u.flyT > G.time) { u.x += dx / d * st; u.z += dz / d * st; u.facing = a0; u.moving = true; return; }   // through walls: no steering around them
   const tryA = a => { const nx = u.x + Math.sin(a) * st, nz = u.z + Math.cos(a) * st; if (NAV.ok(nx, nz) && NAV.ok(u.x + Math.sin(a) * look, u.z + Math.cos(a) * look)) { u.x = nx; u.z = nz; u.facing = a; return true; } return false; };
   u.moving = true;
   if (tryA(a0)) return;
@@ -697,7 +700,7 @@ function monsterAggro(m, src) {
 }
 function monsterDeath(u, killer) {
   if (u.boss) {
-    G.boss = null; G.bossRespawn = G.time + 170;
+    G.boss = null; G.bossRespawn = G.time + 210;
     FX.explosion(u.x, u.z, 8, 0xb07bff); FX.pillar(u.x, u.z, { r: 4, h: 30, color: 0xb07bff, life: 1.5 }); SFX.at('tower', u.x, u.z);
     const team = killer ? killer.team : (u.lastHitBy ? u.lastHitBy.team : -1);
     if (team >= 0 && team < 2) {
@@ -739,10 +742,14 @@ function updateMonster(m, dt) {
 }
 
 // Aegis of the Rift: the hero who fells the Guardian carries it for four minutes. A killing blow is undone once: three seconds of stasis, then back up at full strength
+// There is only one: whoever held it loses it, and it crumbles when the Guardian rises again
+function aegisClear(why) {
+  for (const o of G.heroes) if (o.aegisT > G.time || o.aegisFx) { o.aegisT = 0; if (o.aegisFx) { o.aegisFx.dead = true; o.aegisFx = null; } if (why && G.player) UI.feed('<b style="color:#c9a8ff">Эгида Разлома</b> <span style="color:#8b94a4">рассыпалась у</span> <b style="color:' + TEAM_CSS[o.team] + '">' + o.name + '</b>'); }
+}
 function aegisGive(h) {
-  h.aegisT = G.time + 240; if (h.aegisFx) h.aegisFx.dead = true; h.aegisFx = FX.aura(h, 0xb07bff, 240, 1.3, 'rune2', 1.2);
+  aegisClear(false); h.aegisT = G.bossRespawn; h.aegisFx = FX.aura(h, 0xb07bff, 1e6, 1.3, 'rune2', 1.2);
   FX.pillar(h.x, h.z, { r: 1.4, h: 16, color: 0xb07bff, life: 1 }); FX.ring(h.x, h.z, { r0: 5, r1: 1, color: 0xb07bff, life: 0.6, tex: 'shock' }); FX.heal(h, 0xb07bff);
-  const P = G.player; if (P) { UI.feed('<b style="color:' + TEAM_CSS[h.team] + '">' + h.name + '</b> <span style="color:#8b94a4">забирает</span> <b style="color:#c9a8ff">Эгиду Разлома</b>'); if (h === P) { UI.msg('Эгида Разлома: 4 минуты вы один раз переживёте смертельный удар'); SFX.play('heal'); } }
+  const P = G.player; if (P) { UI.feed('<b style="color:' + TEAM_CSS[h.team] + '">' + h.name + '</b> <span style="color:#8b94a4">забирает</span> <b style="color:#c9a8ff">Эгиду Разлома</b>'); if (h === P) { UI.msg('Эгида Разлома: пока Страж не возродится, вы один раз переживёте смертельный удар'); SFX.play('heal'); } }
 }
 function aegisUse(h) {
   h.aegisT = 0; if (h.aegisFx) { h.aegisFx.dead = true; h.aegisFx = null; }
@@ -861,7 +868,7 @@ function updateGame(dt) {
   }
   for (let i = 0; i < CAMPS.length; i++) { const c = G.camps[i]; if (c.alive <= 0 && G.time >= c.respawn) { c.respawn = 1e9; spawnCamp(i); } }
   { const ft = Math.floor(G.time / FOREST_STEP); if (ft > (G.forestTier || 0)) { G.forestTier = ft; if (typeof UI !== 'undefined' && G.player) UI.feed('<span style="color:#d6b85a">Лес окреп: чудовища крепче на ' + Math.round(FOREST_HP * ft * 100) + '% и дороже на ' + Math.round(FOREST_GOLD * ft * 100) + '%</span>'); } }
-  if (!G.boss && G.time >= G.bossRespawn) { G.bossRespawn = 1e9; spawnBoss(); UI.announce('Страж Разлома пробудился', '#b99cff'); }
+  if (!G.boss && G.time >= G.bossRespawn) { G.bossRespawn = 1e9; aegisClear(true); spawnBoss(); UI.announce('Страж Разлома пробудился', '#b99cff'); }
   updateRune(dt);
   REP.tick();
   // passive income
@@ -936,8 +943,12 @@ const ITEMS = [
   { id: 'staff', name: 'Посох пепла', cost: 1600, cat: 'mag', icon: 'fire', stats: { ap: 65, mana: 250 }, desc: '+65 силы умений, +250 маны' },
   { id: 'fate', name: 'Жезл рока', cost: 1600, cat: 'mag', icon: 'flash', stats: { ap: 45, scrit: 0.2 }, desc: '+45 силы умений. Умения с шансом 20% наносят критический урон (×1.6). Периодический урон не критует' },
   { id: 'clock', name: 'Часы затмения', cost: 1800, cat: 'mag', icon: 'timestop', stats: { ap: 45, haste: 20, hp: 120 }, desc: '+45 силы умений, +20 ускорения умений, +120 здоровья' },
+  { id: 'hourglass', name: 'Песочные часы', cost: 1000, cat: 'mag', icon: 'hglass', stats: { ap: 20, mana: 150, cdr: 0.1 }, desc: '+20 силы умений, +150 маны, <u>перезарядка умений −10%</u>. Сокращение перезарядки от разных предметов складывается с убывающей пользой (не больше 45% всего)' },
+  { id: 'astrolabe', name: 'Астролябия звездочёта', cost: 2300, cat: 'mag', icon: 'astrolabe', stats: { ap: 60, manaRegen: 3, cdr: 0.2 }, desc: '+60 силы умений, +3 маны в секунду, <u>перезарядка умений −20%</u>. Сокращение перезарядки от разных предметов складывается с убывающей пользой (не больше 45% всего)' },
+  { id: 'chalice', name: 'Чаша алой луны', cost: 2500, cat: 'mag', icon: 'chalice', stats: { ap: 60, hp: 250, omni: 0.2 }, desc: '+60 силы умений, +250 здоровья, <u>умения лечат на 20% нанесённого урона</u> (по миньонам и чудовищам — втрое слабее)' },
   { id: 'lens', name: 'Линза пустоты', cost: 2350, cat: 'mag', icon: 'eye', stats: { ap: 65, mpen: 0.35 }, desc: '+65 силы умений, магический урон игнорирует 35% защиты' },
   { id: 'cinder', name: 'Маска тления', cost: 2400, cat: 'mag', icon: 'fury', stats: { ap: 55, hp: 300, burn: 0.012 }, desc: '+55 силы умений, +300 здоровья. Умения поджигают: 1.2% здоровья цели в секунду 3 сек' },
+  { id: 'timeless', name: 'Венец безвременья', cost: 3000, cat: 'mag', icon: 'timeless', stats: { ap: 90, mana: 300, cdr: 0.25 }, desc: '+90 силы умений, +300 маны, <u>перезарядка умений −25%</u>. Сокращение перезарядки от разных предметов складывается с убывающей пользой (не больше 45% всего)' },
   { id: 'crown', name: 'Корона Разлома', cost: 3350, cat: 'mag', icon: 'star', stats: { ap: 140 }, desc: '+140 силы умений' },
   /* support: income that does not need last hits, auras for whoever stands near, and actives used with the number key of the slot (1-6) */
   { id: 'tithe', name: 'Кошель наводчика', cost: 400, cat: 'sup', icon: 'purse', stats: { tithe: 0.4, manaRegen: 1.5, hp: 60 }, unique: 'tithe', desc: 'Когда союзный герой рядом добивает миньона или чудовище, вы получаете 40% его золота. +1.5 маны в секунду, +60 здоровья' },
@@ -992,7 +1003,7 @@ const BUILD_ALT = {
   bruiser: [['reaver', 'Чтобы добивать тех, кто уходит на последних каплях'], ['serrated', 'Дешёвый ответ на лечение'], ['piercer', 'Против бронированных врагов'], ['spike', 'Против стрелков'], ['lastword', 'Если не хватает живучести'], ['skadi', 'Против лечения и вампиризма']],
   assassin: [['reaver', 'Казнит раненых и платит за убийства'], ['serrated', 'Дешёвый ответ на лечение'], ['skadi', 'Против лечения и вампиризма'], ['fang', 'Больше взрывного урона'], ['swift', 'Против оглушений и замедлений'], ['frostblade', 'Чтобы цель не ушла']],
   marks: [['tempest', 'Больше атак в секунду и крит'], ['bloodfang', 'Криты, которые лечат'], ['gale', 'Скорость атаки и бега'], ['skadi', 'Против лечения и вампиризма: вместо Убийцы титанов'], ['hammer', 'Больше урона с каждой атаки'], ['lastword', 'Если до вас добираются убийцы'], ['ram', 'Чтобы быстрее ломать башни']],
-  mage: [['amber', 'Переждать прыжок убийцы'], ['skadi', 'Если у врага сильный лекарь'], ['spring', 'Если не хватает маны'], ['fate', 'Больше взрывного урона'], ['prism', 'Чтобы доставать умениями издалека'], ['lastword', 'Против убийц']],
+  mage: [['astrolabe', 'Чаще применять умения'], ['hourglass', 'Дешёвое сокращение перезарядки'], ['chalice', 'Лечиться своими умениями'], ['timeless', 'Самая короткая перезарядка в поздней игре'], ['amber', 'Переждать прыжок убийцы'], ['skadi', 'Если у врага сильный лекарь'], ['spring', 'Если не хватает маны'], ['fate', 'Больше взрывного урона'], ['prism', 'Чтобы доставать умениями издалека'], ['lastword', 'Против убийц']],
   support: [['tithe', 'Доход на линии без добивания миньонов'], ['veil', 'Спасти союзника от взрывного урона'], ['censer', 'Против замедлений и обездвиживания'], ['horn', 'Если команда дерётся вместе'], ['push', 'Чтобы уходить от убийц'], ['clock', 'Чаще применять умения']],
   apsin: [['clock', 'Чаще применять умения'], ['fate', 'Больше взрывного урона'], ['cinder', 'Против танков'], ['swift', 'Против оглушений и замедлений']],
   tech: [['prism', 'Лазер достаёт дальше'], ['fate', 'Криты лазера и ракет'], ['charm', 'Ранняя мана для умений'], ['lastword', 'Против убийц']],
