@@ -215,6 +215,7 @@ function actDown(act) {
   if (AB[act] !== undefined) beginAim(AB[act]);
   else if (act === 'grab') grabStart();
   else if (act === 'ping') { if (!UI.tipAb) PING.start(); }   // over an ability slot the same key (Alt) only opens the numbers in its tooltip
+  else if (act === 'ask') PING.ask();
   else if (act === 'swap') { if (P.def.swap) P.def.swap(P, true); }
   else if (act === 'recall') UI.recall();
   else if (act === 'stop') { P.order = null; P.path = null; P.moving = false; }

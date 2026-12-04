@@ -119,12 +119,12 @@ HEROES.push(
     innate: { name: 'Сытость', icon: 'mrfinn', desc: 'Кто поел у Марфы, тот сыт 6 сек: восстанавливает 1% здоровья в секунду и бегает на 10% быстрее. Сытость дают все её угощения.' },
     abilities: [
       {
-        key: 'Q', name: 'Пирожок!', icon: 'mrfpie', cd: 7, cost: 55, range: 9, ind: { type: 'line', w: 1.6, fixed: true }, anim: 'deal', animDur: 0.4, lock: 0.2, ai: { t: 'shot', sp: 24, healLine: true },
+        key: 'Q', name: 'Пирожок!', icon: 'mrfpie', cd: 7, numLabels: ['Лечение союзнику', 'Урон врагу'], cost: 55, range: 9, ind: { type: 'line', w: 1.6, fixed: true }, anim: 'deal', animDur: 0.4, lock: 0.2, ai: { t: 'shot', sp: 24, healLine: true },
         desc: 'Марфа бросает пирожок (до 9). Союзный герой ловит его и лечится (и сыт), вражеский получает пирожком в лицо: магический урон и ослепление на 1.2 сек — его атаки мажут.',
         cast(h, p) { mrfPie(h, p.dir, D(h, 80, 24, 0, 0.6), D(h, 60, 16, 0, 0.45)); }
       },
       {
-        key: 'W', name: 'Котёл', icon: 'mrfpot', cd: 15, cost: 80, range: 7, ind: { type: 'circle', r: 4.5 }, anim: 'stir', animDur: 0.6, lock: 0.3, ai: { t: 'sanct' },
+        key: 'W', name: 'Котёл', icon: 'mrfpot', cd: 15, numLabels: ['Лечение за раз'], cost: 80, range: 7, ind: { type: 'circle', r: 4.5 }, anim: 'stir', animDur: 0.6, lock: 0.3, ai: { t: 'sanct' },
         desc: 'Марфа ставит котёл с похлёбкой (до 7) на 6 сек. Союзные герои рядом (4.5) каждые полсекунды лечатся и становятся сытыми, а враги давятся паром и замедляются на 20%.',
         cast(h, p) { mrfCauldron(h, p.x, p.z, D(h, 12, 3.5, 0, 0.09)); }
       },
@@ -149,7 +149,7 @@ HEROES.push(
     innate: { name: 'Божья милость', icon: 'ansinn', desc: 'Лечение Ансельма на 40% сильнее, если у союзника меньше 40% здоровья.' },
     abilities: [
       {
-        key: 'Q', name: 'Исцеление', icon: 'ansheal', cd: 6, cost: 60, range: 8, ind: { type: 'ally' }, anim: 'cast', animDur: 0.4, lock: 0.2, ai: { t: 'healAlly' },
+        key: 'Q', name: 'Исцеление', icon: 'ansheal', cd: 6, numLabels: ['Лечение'], cost: 60, range: 8, ind: { type: 'ally' }, anim: 'cast', animDur: 0.4, lock: 0.2, ai: { t: 'healAlly' },
         desc: 'Ансельм лечит союзного героя (до 8) или себя: сразу и ещё 30% от этого за 3 сек. Если союзник почти здоров (больше 85% здоровья), молитва не пропадает зря: он получает ещё и щит на 3 сек.',
         cast(h, p) { const o = p.unit && p.unit.alive ? p.unit : h, amt = D(h, 95, 28, 0, 0.6), full = o.hp / o.maxHp > 0.85; ansHeal(h, o, amt); if (full) shield(h, o, amt * 0.4, 3, ANS.c);
           if (FX.near(o.x, o.z, 50)) { if (o !== h) FX.beam(h.x, h.z, o.x, o.z, { color: ANS.c, w: 0.2, life: 0.35, y: 1.8 }); FX.glow(o.x, o.height + 1.2, o.z, 2.6, ANS.pale, 0.35, 'star'); FX.sparks(o.x, o.height + 1.2, o.z, { n: 10, color: ANS.pale, color2: ANS.c, speed: [1, 3], life: [0.4, 0.8], grav: -4, w: 0.07 }); FX.zone(o.x, o.z, 1.6, 0xc8901a, 0.8, { tex: 'rune2', spin: 2, op: 0.5 }); FX.light(o.x, 2.5, o.z, ANS.c, 1.4, 8, 0.5); if (full) FX.text(o.x, o.height + 0.9, o.z, 'щит', '#ffe9a0', 13); } addBuff(o, { id: 'anshot', dur: 3, every: 1, src: h, onTick: u => ansHeal(h, u, amt * 0.1) }); SFX.at('heal', o.x, o.z, 0.6); SFX.at('holy', o.x, o.z, 0.45); if (FX.near(o.x, o.z, 50)) { FX.heal(o, ANS.c); FX.pillar(o.x, o.z, { r: 0.8, h: 6, color: ANS.c, life: 0.4, op: 0.4 }); FX.ring(o.x, o.z, { r0: 0.4, r1: 1.8, color: ANS.c, life: 0.4, tex: 'rune' }); } }
@@ -160,7 +160,7 @@ HEROES.push(
         cast(h, p) { ansChains(h, p.dir, D(h, 60, 16, 0, 0.5), 1.6); }
       },
       {
-        key: 'E', name: 'За здоровье!', icon: 'anstoast', cd: 14, cost: 60, range: 0, ind: { type: 'self', r: 7 }, anim: 'cast', animDur: 0.5, lock: 0.2, ai: { t: 'buff' },
+        key: 'E', name: 'За здоровье!', icon: 'anstoast', cd: 14, numLabels: ['Лечение'], cost: 60, range: 0, ind: { type: 'self', r: 7 }, anim: 'cast', animDur: 0.5, lock: 0.2, ai: { t: 'buff' },
         desc: 'Ансельм прикладывается к фляжке и поднимает тост: союзные герои в радиусе 7 (и он сам) лечатся и 4 сек атакуют на 20% быстрее.',
         cast(h) { const amt = D(h, 50, 14, 0, 0.35); SFX.at('clink', h.x, h.z, 0.6); SFX.at('water', h.x, h.z, 0.35); SFX.at('heal', h.x, h.z, 0.4); if (FX.near(h.x, h.z, 50)) { FX.text(h.x, h.height + 1, h.z, 'За здоровье!', '#ffd86a', 16); FX.ring(h.x, h.z, { r0: 0.5, r1: 7, color: 0xc8901a, life: 0.5, tex: 'ringThin', op: 0.8 }); FX.ring(h.x, h.z, { r0: 0.4, r1: 5, color: ANS.wine, life: 0.6, tex: 'shock', op: 0.5 }); FX.burst(h.x, 1.8, h.z, { n: 16, color: 0xff6a8a, color2: ANS.wine, speed: [1, 4], life: [0.3, 0.7], size: [0.24, 0.04], up: 3, grav: -8 }); FX.glow(h.x, h.height + 0.3, h.z, 2.6, ANS.c, 0.3, 'star'); FX.zone(h.x, h.z, 2, ANS.wine, 0.9, { tex: 'swirl', spin: 3, op: 0.4 }); FX.light(h.x, 2.5, h.z, 0xffb04a, 1.6, 12, 0.6); }
           for (const o of G.heroes) if (o.alive && o.team === h.team && udist(h, o) < 7) { ansHeal(h, o, amt); addBuff(o, { id: 'anstoast', dur: 4, as: 0.2, amp: h, src: h }); if (FX.near(o.x, o.z, 50)) { if (o !== h) { FX.heal(o, ANS.c); FX.beam(h.x, h.z, o.x, o.z, { color: ANS.wine, w: 0.16, life: 0.35, y: 1.7 }); } FX.aura(o, 0xc8901a, 4, o.radius + 0.6, 'ringThin', 2.5); FX.glow(o.x, o.height + 0.6, o.z, 1.6, ANS.c, 0.3, 'star'); FX.sparks(o.x, o.height + 0.4, o.z, { n: 6, color: 0xff9ab0, color2: ANS.wine, speed: [1, 3], life: [0.3, 0.6], grav: -6, w: 0.06 }); } } }

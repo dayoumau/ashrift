@@ -100,8 +100,8 @@ HEROES.push(
         }
       },
       {
-        key: 'W', name: 'Тактический перекат', icon: 'xyroll', cd: 10, cost: 40, range: 5.5, ind: { type: 'circle', r: 0.8 }, anim: 'roll', animDur: 0.35, lock: 0, ai: { t: 'escape' },
-        desc: 'Сюэ Ин перекатом уходит к точке (до 5.5), на ходу досылая 4 усиленных патрона, и следующая атака готова сразу. На месте, откуда она ушла, остаётся светошумовая граната: через 0.4 сек вспышка в радиусе 3.2 — магический урон, ослепление на 1.2 сек (атаки промахиваются) и замедление на 30%.',
+        key: 'W', name: 'Тактический перекат', icon: 'xyroll', cd: 10, cdLv: [12, 11, 10, 9], ccLv: [0.75, 0.875, 1, 1.125], cost: 40, range: 5.5, ind: { type: 'circle', r: 0.8 }, anim: 'roll', animDur: 0.35, lock: 0, ai: { t: 'escape' },
+        desc: 'Сюэ Ин перекатом уходит к точке (до 5.5), на ходу досылая 4 усиленных патрона, и следующая атака готова сразу. На месте, откуда она ушла, остаётся светошумовая граната: через 0.4 сек вспышка в радиусе 3.2 — магический урон, ослепление на 0.9 / 1.05 / 1.2 / 1.35 сек (атаки промахиваются) и замедление на 30%. Перезарядка 12 / 11 / 10 / 9 сек.',
         cast(h, p) {
           const x0 = h.x, z0 = h.z, fl = D(h, 40, 10, 0, 0.3); dashTo(h, p.x, p.z, 24, { ribbon: XY.blue }); xyShells(h, 4); h.atkCd = 0; SFX.at('dash', h.x, h.z, 0.7); SFX.at('whoosh', h.x, h.z, 0.5);
           if (FX.near(x0, z0, 55)) { const g = new THREE.Mesh(FX.geo.orb, new THREE.MeshBasicMaterial({ color: 0xdfe3ea })); FX.add(g, 0.4, (k, me) => { me.position.set(x0, 0.25 + Math.abs(Math.sin(k * 7)) * 0.3, z0); me.scale.setScalar(0.35); me.material.color.setHex(Math.floor(k * 12) % 2 ? 0xff3040 : 0xdfe3ea); }); }

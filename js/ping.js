@@ -13,13 +13,14 @@ const PING_T = {
   danger: { n: 'Осторожно', c: '#ffb04a', say: ['Понял, обхожу', 'Вижу, не лезу'] },
   defend: { n: 'Защищать', c: '#5aa7ff', say: ['Защищаю', 'Встану здесь', 'Иду в оборону'] },
   boss: { n: 'Страж Разлома', c: '#b48cff', say: ['Идём на Стража!', 'Беру Стража', 'Собираемся у Стража'] },
-  look: { n: 'Внимание', c: '#ecc56f', say: [] }
+  look: { n: 'Внимание', c: '#ecc56f', say: [] },
+  ask: { n: '?', c: '#ffe27a', say: [] }   // the «?» mark: its own key (G by default), means nothing and calls nobody
 };
 const PING_WHEEL = ['attack', 'gather', 'help', 'push', 'retreat', 'danger', 'defend', 'boss'];   // clockwise from the top
 // little line icons for the wheel and the ground marker (24×24 paths)
 const PING_SVG = {
   attack: 'M5 19 19 5M14 5h5v5M5 5l14 14M5 14v5h5', gather: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', help: 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z',
-  push: 'M4 12h13M12 6l6 6-6 6', retreat: 'M20 12H7M11 6l-6 6 6 6', danger: 'M12 3 2 20h20zM12 9v5M12 17v.5', defend: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', boss: 'M4 18l2-10 4 4 2-7 2 7 4-4 2 10z', look: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6'
+  push: 'M4 12h13M12 6l6 6-6 6', retreat: 'M20 12H7M11 6l-6 6 6 6', danger: 'M12 3 2 20h20zM12 9v5M12 17v.5', defend: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', boss: 'M4 18l2-10 4 4 2-7 2 7 4-4 2 10z', look: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', ask: 'M7.6 8.6a4.4 4.4 0 1 1 6.9 3.6c-1.6 1.1-2.5 2-2.5 3.6M12 19.6v.3'
 };
 const PING = {
   open: false, sx: 0, sy: 0, sel: -1, at: null, unit: null, last: [], zones: [],
@@ -65,6 +66,13 @@ const PING = {
     if (b === 2) { if (this.sel >= 0) { const k = PING_WHEEL[this.sel]; setGfx('pingDef', GFX.pingDef === k ? 'auto' : k); if (UI.syncGfx) UI.syncGfx(); SFX.play('ui'); UI.msg(GFX.pingDef === 'auto' ? 'Короткое нажатие: метка по ситуации' : 'Короткое нажатие теперь: «' + PING_T[k].n + '»'); for (const s of $('pingw').querySelectorAll('.pw-s')) s.classList.toggle('def', PING_WHEEL[+s.dataset.i] === GFX.pingDef); this.hover(); } return true; }
     return false;
   },
+  // the «?» mark: no wheel, no call — a question mark over the spot under the cursor (or over whoever is there, an ally and yourself included)
+  ask() {
+    const P = G.player; if (!P || G.over || G.paused || G.state !== 'play' || this.open) return;
+    const now = performance.now(); this.last = this.last.filter(t => now - t < 5000); if (this.last.length >= 4) { UI.msg('Не так часто: подождите пару секунд'); SFX.play('deny'); return; }
+    const mm = UI.mmAt(mouse.x, mouse.y), u = mm ? null : pickUnit(u => u.alive && (u.kind === 'hero' || u.struct || u.boss)), at = u ? { x: u.x, z: u.z } : (mm || { x: G.mx, z: G.mz });
+    this.last.push(now); this.send(P, 'ask', at.x, at.z, u);
+  },
   auto() { const u = this.unit, P = G.player; if (u && u.team !== P.team && u.team !== 2) return 'attack'; if (u && u.boss) return 'boss'; if (u && u.struct && u.team === P.team) return 'defend'; return 'look'; },
   cancel() { this.open = false; this.shown = false; clearTimeout(this.tm); if ($('pingw')) $('pingw').hidden = true; },
   end() {
@@ -79,7 +87,7 @@ const PING = {
     this.mark(k, x, z, unit, T.c); SFX.play(k === 'danger' || k === 'retreat' ? 'warn' : 'cue', 0.5);
     UI.feed(`<b style="color:${from === P ? '#eafff0' : TEAM_CSS[from.team]}">${from === P ? 'Вы' : esc(from.name)}</b>: <span style="color:${T.c}">${T.n}</span>${unit && k !== 'look' && k !== 'boss' ? ' · ' + esc(unit.name) : ''}`, 'chat');
     if (k === 'danger') this.zones.push({ team: from.team, x, z, r: 11, until: G.time + 12 });
-    if (k === 'look') return;
+    if (k === 'look' || k === 'ask') return;
     // every allied bot hears it and decides for itself; the answers come in after a moment
     const ans = []; for (const h of G.heroes) if (h.ai && h.team === from.team && h !== from) { const r = this.judge(h, k, x, z, unit, from); if (r) ans.push(Object.assign(r, { h })); }
     const yes = ans.filter(a => a.ok), no = ans.filter(a => !a.ok && a.say);
@@ -151,14 +159,14 @@ const PING = {
     return (this.icons[key] = new THREE.CanvasTexture(c));
   },
   mark(k, x, z, unit, col) {
-    const c = new THREE.Color(col).getHex(), dur = k === 'danger' ? 4 : 3;
+    const c = new THREE.Color(col).getHex(), dur = k === 'danger' || k === 'ask' ? 4 : 3, big = k === 'ask' ? 1.45 : 1;
     mmMark({ x, z, r: 7, color: col, until: G.time + dur });
     if (!FX.near(x, z, 80)) return;
     FX.ring(x, z, { r0: 0.4, r1: 3.2, color: c, life: 0.6, tex: 'shock' }); FX.ring(x, z, { r0: 2.4, r1: 1.2, color: c, life: 0.5, tex: 'ringThin' });
     FX.pillar(x, z, { r: 0.35, h: 7, color: c, life: 0.9, op: 0.5 });
     if (unit && unit.alive) FX.aura(unit, c, dur, unit.radius + 0.8, 'ringThin', 3);
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.iconTex(k, col), depthWrite: false, depthTest: false, transparent: true })); s.renderOrder = 30;
-    FX.add(s, dur, (q, me, dt, en) => { const ux = unit && unit.alive ? unit.x : x, uz = unit && unit.alive ? unit.z : z, y = (unit && unit.alive ? (unit.height || 2) + 1.8 : 3) + Math.sin(en.t * 5) * 0.15; me.position.set(ux, y, uz); const sc = Math.min(1, en.t * 7) * 1.6 * (q > 0.85 ? (1 - q) / 0.15 : 1); me.scale.set(sc, sc, 1); });
+    FX.add(s, dur, (q, me, dt, en) => { const ux = unit && unit.alive ? unit.x : x, uz = unit && unit.alive ? unit.z : z, y = (unit && unit.alive ? (unit.height || 2) + 1.8 : 3) + Math.sin(en.t * 5) * 0.15; me.position.set(ux, y, uz); const sc = Math.min(1, en.t * 7) * 1.6 * big * (q > 0.85 ? (1 - q) / 0.15 : 1) * (k === 'ask' ? 1 + 0.12 * Math.max(0, 1 - en.t * 2.5) * Math.sin(en.t * 30) : 1); me.scale.set(sc, sc, 1); if (k === 'ask') me.material.rotation = Math.sin(en.t * 5) * 0.16; });
   },
   // the bots' own calls: an ally in trouble asks for help now and then
   botAsk(h) {

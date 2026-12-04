@@ -283,7 +283,7 @@ HEROES.push(
         }
       },
       {
-        key: 'W', name: 'Финансовая подушка', icon: 'wlcush', cd: 14, cost: 60, range: 0, ind: { type: 'self', r: 3.5 }, anim: 'cushion', animDur: 0.6, lock: 0.15, ai: { t: 'shield' }, noCue: true,
+        key: 'W', name: 'Финансовая подушка', icon: 'wlcush', cd: 14, numLabels: ['Щит', 'Урон'], cost: 60, range: 0, ind: { type: 'self', r: 3.5 }, anim: 'cushion', animDur: 0.6, lock: 0.15, ai: { t: 'shield' }, noCue: true,
         desc: 'Wлад подбрасывает горсть золотых монет, и они вихрем кружат вокруг него: щит на 4 сек — от уровня умения, силы умений и денег в кошельке (+3% золота, не больше +200: чем богаче Wлад, тем мягче подушка). Когда щит пробит или время вышло, монеты разлетаются во все стороны — магический урон врагам в радиусе 3.5.',
         cast(h) {
           const amt = D(h, 80, 14, 0, 0.5) + Math.min(200, h.gold * 0.03), dmg = D(h, 50, 11, 0, 0.35);

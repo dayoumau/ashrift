@@ -76,7 +76,7 @@ function akDismantle(h, dir, dmg) {
 }
 // cleave: a storm of cuts on one target that adapts to it — the tougher he is, the deeper they go
 function akCleave(h, t, dmg) {
-  h.trueT = Math.max(h.trueT || 0, G.time + 1.2); SFX.at('cut', t.x, t.z, 0.9); const low = t.kind === 'hero' && t.hp / t.maxHp < 0.35, k = low ? 1.4 : 1, H = (t.height || 2) * 0.55;
+  h.trueT = Math.max(h.trueT || 0, G.time + 1.2); SFX.at('cut', t.x, t.z, 0.9); stun(h, t, 0.4); const low = t.kind === 'hero' && t.hp / t.maxHp < 0.35, k = low ? 1.4 : 1, H = (t.height || 2) * 0.55;
   // the cage closes: a thin red ring shrinks onto the target, then the cuts come from every side at once
   if (FX.near(t.x, t.z, 55)) { FX.ring(t.x, t.z, { r0: 2.6, r1: 0.5, color: AKU.c, life: 0.4, tex: 'ringThin', y: H }); FX.ring(t.x, t.z, { r0: 2.2, r1: 0.4, color: AKU.deep, life: 0.4, tex: 'crack', y: 0.1, op: 0.8 }); }
   for (let i = 0; i < 8; i++) after(0.05 * i, () => {
@@ -396,8 +396,8 @@ HEROES.push(
         cast(h, p) { akDismantle(h, p.dir, D(h, 70, 18, 0.65, 0)); }
       },
       {
-        key: 'W', name: 'Рассечение', icon: 'akcleave', cd: 9, cost: 55, range: 4, ind: { type: 'target' }, anim: 'cleave', animDur: 0.45, lock: 0.3, ai: { t: 'target' },
-        desc: 'Акуро разрезает врага (до 4) восемью ударами за полсекунды. Разрез подстраивается под цель: физический урон плюс 6% её максимального здоровья, а по герою слабее 35% здоровья — ещё в полтора раза больше. Под конец цель замедлена на 30%.',
+        key: 'W', name: 'Рассечение', icon: 'akcleave', cd: 7, cdLv: [8, 7.5, 7, 6.5], cost: 55, range: 4, ind: { type: 'target' }, anim: 'cleave', animDur: 0.45, lock: 0.3, ai: { t: 'target' },
+        desc: 'Акуро разрезает врага (до 4) восемью ударами за полсекунды. Разрез подстраивается под цель: физический урон плюс 6% её максимального здоровья, а по герою слабее 35% здоровья — ещё в полтора раза больше. Первый же разрез <b>оглушает цель на 0.4 сек</b>, под конец она замедлена на 30%. Перезарядка 8 / 7.5 / 7 / 6.5 сек.',
         cast(h, p) { const t = p.unit; if (!t || !t.alive) return false; akCleave(h, t, D(h, 60, 16, 0.55, 0)); }
       },
       {

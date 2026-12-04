@@ -25,8 +25,8 @@ const HEROES = [
     stats: ST(740, 98, 280, 35, 56, 3.2, 36, 3.8, 0.68, 8.5, 2.7),
     abilities: [
       {
-        key: 'Q', name: 'Таран щитом', icon: 'ramshield', cd: 9, cost: 45, range: 8.5, ind: { type: 'line', w: 3 }, anim: 'thrust', ai: { t: 'gap' },
-        desc: 'Рывок вперёд. Первый враг на пути получает урон и оглушается на 1 сек.',
+        key: 'Q', name: 'Таран щитом', icon: 'ramshield', cd: 9, cdLv: [11, 10, 9, 8], ccLv: [0.7, 0.85, 1, 1.15], cost: 45, range: 8.5, ind: { type: 'line', w: 3 }, anim: 'thrust', ai: { t: 'gap' },
+        desc: 'Рывок вперёд. Первый враг на пути получает урон и оглушается на 0.7 / 0.85 / 1 / 1.15 сек. Перезарядка 11 / 10 / 9 / 8 сек.',
         cast(h, p) {
           const dmg = D(h, 70, 10, 0.5); SFX.at('dash', h.x, h.z, 0.8); SFX.at('chain', h.x, h.z, 0.3); FX.ring(h.x, h.z, { r1: 2.6, color: 0xffb84a, life: 0.3, tex: 'shock' });
           dashTo(h, p.x, p.z, 30, {
@@ -222,8 +222,8 @@ const HEROES = [
         }
       },
       {
-        key: 'E', name: 'Шоковая сеть', icon: 'net', cd: 14, cost: 50, range: 13, ind: { type: 'line', w: 2, fixed: true }, anim: 'shoot', ai: { t: 'shot', sp: 32 },
-        desc: 'Сеть обездвиживает первого врага на 1 сек и бьёт током.',
+        key: 'E', name: 'Шоковая сеть', icon: 'net', cd: 14, cdLv: [17, 15.5, 14, 12.5], ccLv: [0.7, 0.85, 1, 1.15], cost: 50, range: 13, ind: { type: 'line', w: 2, fixed: true }, anim: 'shoot', ai: { t: 'shot', sp: 32 },
+        desc: 'Сеть обездвиживает первого врага на 0.7 / 0.85 / 1 / 1.15 сек и бьёт током. Перезарядка 17 / 15.5 / 14 / 12.5 сек.',
         cast(h, p) {
           const dmg = D(h, 40, 6, 0.3); SFX.at('crossbow', h.x, h.z, 0.7); SFX.at('zap', h.x, h.z, 0.3);
           shot(h, { dir: p.dir, speed: 32, range: 13, w: 1.0, mesh: 'orb', color: 0x4de3ff, size: 0.9, spin: 12, trail: q => { if (Math.random() < 0.5) FX.arcs(q.x, q.y, q.z, 1, 1, 0x4de3ff); }, onHit: e => { damage(h, e, dmg, 1); root(h, e, 1.0, 0x4de3ff); FX.explosion(e.x, e.z, 2, 0x4de3ff, { el: 'elec' }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; FX.beam(e.x + Math.sin(a) * 2, e.z + Math.cos(a) * 2, e.x, e.z, { color: 0x4de3ff, w: 0.4, life: 0.8, y: 0.5 }); } SFX.at('zap', e.x, e.z); SFX.at('string', e.x, e.z, 0.5); } });
@@ -377,8 +377,8 @@ const HEROES = [
         }
       },
       {
-        key: 'W', name: 'Статическое поле', icon: 'field', cd: 11, cost: 65, range: 13, ind: { type: 'circle', r: 3.6 }, ai: { t: 'point', delay: 0.6 },
-        desc: 'Через 0.6 сек область разряжается: урон и обездвиживание на 1.3 сек.',
+        key: 'W', name: 'Статическое поле', icon: 'field', cd: 11, cdLv: [13, 12, 11, 10], ccLv: [0.692, 0.846, 1, 1.154], cost: 65, range: 13, ind: { type: 'circle', r: 3.6 }, ai: { t: 'point', delay: 0.6 },
+        desc: 'Через 0.6 сек область разряжается: урон и обездвиживание на 0.9 / 1.1 / 1.3 / 1.5 сек. Перезарядка 13 / 12 / 11 / 10 сек.',
         cast(h, p) {
           const dmg = D(h, 52, 8, 0, 0.42), x = p.x, z = p.z; telegraph(h, x, z, 3.6, 0.6, 0x6f9bff); SFX.at('charge', x, z, 0.6); castGlow(h, 0x6f9bff);
           FX.zone(x, z, 3.6, 0x6f9bff, 0.6, { spin: 6 }); let t = 0; G.actors.push({ update(dt) { t += dt; if (Math.random() < dt * 14) FX.arcs(x, 0.6, z, 3.4, 1, 0x6f9bff); return t < 0.6; } });
@@ -433,8 +433,8 @@ const HEROES = [
         }
       },
       {
-        key: 'W', name: 'Капкан', icon: 'beartrap', cd: 13, cost: 50, range: 11, ind: { type: 'circle', r: 1.7 }, ai: { t: 'point', delay: 0.5, trap: true },
-        desc: 'Ставит капкан на 30 сек (до трёх). Вражеский герой, наступив, получает урон и обездвиживается на 1.5 сек.',
+        key: 'W', name: 'Капкан', icon: 'beartrap', cd: 13, cdLv: [16, 14.5, 13, 11.5], ccLv: [0.7, 0.8667, 1, 1.1334], cost: 50, range: 11, ind: { type: 'circle', r: 1.7 }, ai: { t: 'point', delay: 0.5, trap: true },
+        desc: 'Ставит капкан на 30 сек (до трёх). Вражеский герой, наступив, получает урон и обездвиживается на 1.05 / 1.3 / 1.5 / 1.7 сек. Перезарядка 16 / 14.5 / 13 / 11.5 сек.',
         cast(h, p) {
           const dmg = D(h, 60, 9, 0.4), x = p.x, z = p.z; h.traps = (h.traps || []).filter(t => !t.done); if (h.traps.length >= 3) h.traps.shift().done = true;
           const tr = { done: false, t: 0 }; h.traps.push(tr);
@@ -612,8 +612,8 @@ const HEROES = [
         }
       },
       {
-        key: 'W', name: 'Рипост', icon: 'riposte', cd: 12, cost: 40, range: 0, ind: { type: 'self', r: 4 }, lock: 0, ai: { t: 'parry' },
-        desc: '1.2 сек получает на 75% меньше урона, затем бьёт по кругу. Если за это время его ранили — враги оглушаются на 1 сек.',
+        key: 'W', name: 'Рипост', icon: 'riposte', cd: 12, cdLv: [14, 13, 12, 11], ccLv: [0.7, 0.85, 1, 1.15], cost: 40, range: 0, ind: { type: 'self', r: 4 }, lock: 0, ai: { t: 'parry' },
+        desc: '1.2 сек получает на 75% меньше урона, затем бьёт по кругу. Если за это время его ранили — враги оглушаются на 0.7 / 0.85 / 1 / 1.15 сек. Перезарядка 14 / 13 / 12 / 11 сек.',
         cast(h) {
           const dmg = D(h, 52, 8, 0.55), t0 = G.time; SFX.at('blade', h.x, h.z, 0.6); SFX.at('shield', h.x, h.z, 0.5); FX.ring(h.x, h.z, { r1: 2.4, color: 0xff7aa8, life: 0.3 });
           const b = addBuff(h, {
@@ -729,8 +729,8 @@ const HEROES = [
     stats: ST(770, 102, 290, 36, 54, 3.1, 38, 3.9, 0.66, 8.4, 2.8),
     abilities: [
       {
-        key: 'Q', name: 'Крюк', icon: 'hook', cd: 12, cost: 55, range: 13.5, ind: { type: 'line', w: 2, fixed: true }, anim: 'thrust', lock: 0.3, ai: { t: 'shot', sp: 30 },
-        desc: 'Бросает крюк: первый враг на пути притягивается к Гримму, получает урон и оглушается.',
+        key: 'Q', name: 'Крюк', icon: 'hook', cd: 12, cdLv: [15, 13.5, 12, 10.5], cost: 55, range: 13.5, ind: { type: 'line', w: 2, fixed: true }, anim: 'thrust', lock: 0.3, ai: { t: 'shot', sp: 30 },
+        desc: 'Бросает крюк: первый враг на пути притягивается к Гримму, получает урон и оглушается. Перезарядка 15 / 13.5 / 12 / 10.5 сек.',
         cast(h, p) {
           const dmg = D(h, 60, 10, 0.4); SFX.at('chain', h.x, h.z, 0.9); SFX.at('whoosh', h.x, h.z, 0.5);
           shot(h, {
@@ -918,8 +918,8 @@ const HEROES = [
         }
       },
       {
-        key: 'W', name: 'Шипы', icon: 'caltrops', cd: 14, cost: 45, range: 10, ind: { type: 'circle', r: 4 }, ai: { t: 'point', delay: 0.2, trap: true },
-        desc: 'Рассыпает шипы на 5 сек: враги в области замедлены на 35% и получают урон.',
+        key: 'W', name: 'Шипы', icon: 'caltrops', cd: 14, cdLv: [17, 15.5, 14, 12.5], slowLv: [0.7143, 0.8572, 1, 1.1429], cost: 45, range: 10, ind: { type: 'circle', r: 4 }, ai: { t: 'point', delay: 0.2, trap: true },
+        desc: 'Рассыпает шипы на 5 сек: враги в области замедлены на 25 / 30 / 35 / 40% и получают урон. Перезарядка 17 / 15.5 / 14 / 12.5 сек.',
         cast(h, p) {
           const dmg = D(h, 10, 1.5, 0.1), x = p.x, z = p.z; SFX.at('whoosh', h.x, h.z, 0.5); SFX.at('chain', x, z, 0.6); SFX.at('clack', x, z, 0.4); FX.zone(x, z, 4, 0xffe14a, 5, { tex: 'rune2', spin: 0.3, op: 0.5 }); FX.ring(x, z, { r1: 4.2, color: 0xffe14a, life: 0.4 });
           FX.debris(x, 0.6, z, { glow: true, n: 14, color: 0xfff0a0, speed: [1, 5], up: 5, size: [0.12, 0.25], rad: 2, life: 3 });
@@ -927,8 +927,8 @@ const HEROES = [
         }
       },
       {
-        key: 'E', name: 'Отскок', icon: 'roll', cd: 11, cost: 35, range: 7, ind: { type: 'circle', r: 1 }, lock: 0, ai: { t: 'escape', kite: true },
-        desc: 'Рывок в точку. Следующая атака наносит бонусный урон.',
+        key: 'E', name: 'Отскок', icon: 'roll', cd: 11, cdLv: [13, 12, 11, 10], cost: 35, range: 7, ind: { type: 'circle', r: 1 }, lock: 0, ai: { t: 'escape', kite: true },
+        desc: 'Рывок в точку. Следующая атака наносит бонусный урон. Перезарядка 13 / 12 / 11 / 10 сек.',
         cast(h, p) {
           const bonus = D(h, 25, 4, 0.3); SFX.at('dash', h.x, h.z, 0.7); SFX.at('flap', h.x, h.z, 0.6); FX.smoke(h.x, h.z, 1.4, 6, 0x4a4638); FX.ring(h.x, h.z, { r1: 2, color: 0xffe14a, life: 0.3 });
           dashTo(h, p.x, p.z, 28, { onEnd: u => { u.atkCd = Math.min(u.atkCd, 0.15); } });

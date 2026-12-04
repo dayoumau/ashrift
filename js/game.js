@@ -79,6 +79,9 @@ function addBuff(u, b) {
   if ((u.struct || u.gone || u.unstop > G.time) && (b.stun || b.root || b.slow || b.silence || b.blind)) return null;   // u.unstop: cannot be stopped until that time
   if (u.boss) { if (b.stun || b.root || b.blind) b.dur *= 0.35; if (b.slow) b.slow *= 0.5; }
   if (u.ten && (b.stun || b.root || b.silence)) b.dur *= 1 - u.ten;
+  // an ability whose control grows with its level: ccLv — how long its stuns, roots, silences, blinds and (lasting) slows hold, slowLv — how strong its slows are; both are multipliers by ability level
+  { const c = b.ctx === undefined ? DMG_CTX : b.ctx, A = c && c.h && c.i !== undefined && c.h.def ? c.h.def.abilities[c.i] : null;
+    if (A && (A.ccLv || A.slowLv) && c.h.team !== u.team) { if (A.ccLv && (b.stun || b.root || b.silence || b.blind || (b.slow && b.dur >= 0.95))) b.dur *= LV(c.h, c.i, A.ccLv); if (A.slowLv && b.slow) b.slow = Math.min(0.95, b.slow * LV(c.h, c.i, A.slowLv)); } }
   b.max = b.dur; b.acc = 0; if (b.shield) b.shieldMax = b.shield; if (b.ctx === undefined) b.ctx = DMG_CTX;
   if (b.id) { const i = u.buffs.findIndex(o => o.id === b.id); if (i >= 0) { const o = u.buffs[i]; if (o.fx) o.fx.dead = true; if (b.stackTo) b.stacks = Math.min(b.stackTo, (o.stacks || 1) + 1); u.buffs.splice(i, 1); } }
   u.buffs.push(b);
@@ -293,6 +296,7 @@ function makeHero(def, team, isPlayer) {
     kills: 0, deaths: 0, assists: 0, cs: 0, streak: 0, order: null, path: null, pathI: 0, recall: 0, castLock: 0, dash: null, respawnT: 0, dmgBy: {}, pcol: def.look.glow,
     mana: 0, maxMana: 0, haste: 0, inBase: true, thorns: 0, dmgHero: 0, dmgTower: 0, dmgTaken: 0, healDone: 0, icd: {}
   });
+  { let r0 = h.range; Object.defineProperty(h, 'range', { get() { return r0 + (this.rangeB || 0); }, set(v) { r0 = v; }, enumerable: true, configurable: true }); }   // attack range: the hero's own (forms and abilities write it) plus the bonus of a reach item (h.rangeB, recalcHero)
   h.rig = buildHero(def.look, isPlayer ? 0xeaffea : TEAM_COL[team]);
   if (def.init) def.init(h);   // a hero that needs his own copy of the definition or extra parts (the twins: a second rig and a second kit)
   recalcHero(h); h.hp = h.maxHp; h.mana = h.maxMana; placeRig(h); G.heroes.push(h); return h;
@@ -306,6 +310,7 @@ function recalcHero(h) {
   h.bAs = S.as * (1 + (S.asL || 0.02) * L + I('as')); h.bMs = S.ms + I('ms'); h.haste = I('haste'); h.bLs = I('ls'); h.thorns = I('thorns');
   h.crit = Math.min(1, I('crit')); h.apen = Math.min(0.6, I('apen')); h.mpen = Math.min(0.6, I('mpen')); h.onhit = I('onhit'); h.slowHit = I('slowHit'); h.structDmg = I('structDmg');
   h.burn = I('burn'); h.omni = I('omni'); h.hpRegen = I('hpRegen'); h.manaRegen = I('manaRegen'); h.ten = Math.min(0.5, I('ten')); h.goldRate = I('gold'); h.lowShield = I('lowShield') > 0; h.castRange = I('castRange'); h.scrit = Math.min(1, I('scrit')); h.healPow = I('healPow'); h.tithe = Math.min(0.4, I('tithe')); h.chill = Math.min(0.6, I('chill')); h.grace = I('grace') > 0; h.execute = Math.min(0.05, I('execute')); h.bounty = I('bounty'); h.critHeal = Math.min(0.5, I('critHeal')); h.wound = Math.min(0.4, I('wound')); h.auras = h.items.map(id => ITEM[id]).filter(it => it.aura);
+  h.rangeB = h.def.stats.range < 5 ? Math.min(0.9, I('reachM')) : Math.min(1.3, I('reachR'));   // reach items: one kind works for melee heroes only, the other for ranged ones
   if (h.def.onRecalc) h.def.onRecalc(h);   // a hero who reads his item stats his own way
   let ck = 1; for (const id of h.items) { const c = ITEM[id].stats.cdr; if (c) ck *= 1 - c; } h.cdrK = Math.max(0.55, ck); if (h.cdrK < 1) h.haste = (100 + h.haste) / h.cdrK - 100;
   h.hp += Math.max(0, h.maxHp - om); h.mana += Math.max(0, h.maxMana - omm);
@@ -489,7 +494,7 @@ function castAbility(h, i, pt) {
   } else if (rng && d > rng) { x = h.x + dx / d * rng; z = h.z + dz / d * rng; d = rng; }
   if (ty !== 'self' && ty !== 'note') h.facing = dir;
   const pc = DMG_CTX; DMG_CTX = { h, i }; let r; try { r = ab.cast(h, { x, z, dir, dist: d, unit, range: rng, vdir: pt.vdir === undefined ? dir : pt.vdir }); } finally { DMG_CTX = pc; } if (r === false) return false;
-  REP.cast(h, i);
+  REP.cast(h, i); if (!ab.stolen) (h.abT || (h.abT = [0, 0, 0, 0]))[i] = G.time;   // when each of his own abilities was last used: a thief of techniques takes the latest (Hoyo)
   FX.castCue(h, i, ab);
   if (!free) h.mana -= ab.cost;
   h.cd[i] = (r && r.cd !== undefined) ? r.cd : abCd(h, i) * 100 / (100 + h.haste);
@@ -928,6 +933,8 @@ const ITEMS = [
   { id: 'piercer', name: 'Пронзатель', cost: 1950, cat: 'atk', icon: 'arrows', stats: { ad: 36, apen: 0.3 }, desc: '+36 силы атаки, атаки и физические умения игнорируют 30% защиты' },
   { id: 'exec', name: 'Клинок палача', cost: 2250, cat: 'atk', icon: 'execute', stats: { ad: 45, ls: 0.14 }, desc: '+45 силы атаки, 14% вампиризма от атак' },
   { id: 'fang', name: 'Клык рыси', cost: 2300, cat: 'atk', icon: 'bites', stats: { ad: 36, crit: 0.3 }, desc: '+36 силы атаки, 30% шанс критического удара (×1.75)' },
+  { id: 'glaive', name: 'Глефа дозорного', cost: 2100, cat: 'atk', icon: 'glaive', stats: { ad: 30, hp: 250, reachM: 0.9 }, unique: 'reach', desc: '+30 силы атаки, +250 здоровья. <u>Герой ближнего боя достаёт атаками на 0.9 дальше</u>. Героям дальнего боя дальности не даёт' },
+  { id: 'farsight', name: 'Дальномер следопыта', cost: 2200, cat: 'atk', icon: 'farsight', stats: { ad: 25, as: 0.25, reachR: 1.3 }, unique: 'reach', desc: '+25 силы атаки, +25% скорости атаки. <u>Герой дальнего боя атакует на 1.3 дальше</u>. Героям ближнего боя дальности не даёт' },
   { id: 'serrated', name: 'Зазубренный нож', cost: 900, cat: 'atk', icon: 'serrated', stats: { ad: 20, wound: 0.25 }, unique: 'serrated', desc: '+20 силы атаки. Ваши атаки и умения на 3 сек ослабляют любое лечение цели на 25%' },
   { id: 'gale', name: 'Перчатки шквала', cost: 1600, cat: 'atk', icon: 'gloves', stats: { as: 0.45, ms: 0.3 }, desc: '+45% скорости атаки, +0.3 скорости передвижения' },
   { id: 'reaver', name: 'Душегуб', cost: 2300, cat: 'atk', icon: 'soulreap', stats: { ad: 40, haste: 10, execute: 0.05, bounty: 30 }, unique: 'reaver', desc: '+40 силы атаки, +10 ускорения умений. <u>Казнь:</u> если ваш урон оставляет врагу меньше 5% здоровья, он тут же получает 9999 чистого урона (кроме Стража и башен). Каждое убийство героя приносит ещё 30 золота' },
@@ -1000,9 +1007,9 @@ const BUILD_NAME = { tank: 'танк', bruiser: 'боец', assassin: 'убий�
 // situational swaps shown on the build tab: [item, when to take it]
 const BUILD_ALT = {
   tank: [['amber', 'Переждать самый опасный удар'], ['lastword', 'Если вас убивают первым'], ['swift', 'Против оглушений и замедлений'], ['frostblade', 'Чтобы враги не убегали'], ['banner', 'Если вы стоите впереди команды'], ['horn', 'В роли поддержки']],
-  bruiser: [['reaver', 'Чтобы добивать тех, кто уходит на последних каплях'], ['serrated', 'Дешёвый ответ на лечение'], ['piercer', 'Против бронированных врагов'], ['spike', 'Против стрелков'], ['lastword', 'Если не хватает живучести'], ['skadi', 'Против лечения и вампиризма']],
+  bruiser: [['glaive', 'Доставать тех, кто отходит на шаг'], ['reaver', 'Чтобы добивать тех, кто уходит на последних каплях'], ['serrated', 'Дешёвый ответ на лечение'], ['piercer', 'Против бронированных врагов'], ['spike', 'Против стрелков'], ['lastword', 'Если не хватает живучести'], ['skadi', 'Против лечения и вампиризма']],
   assassin: [['reaver', 'Казнит раненых и платит за убийства'], ['serrated', 'Дешёвый ответ на лечение'], ['skadi', 'Против лечения и вампиризма'], ['fang', 'Больше взрывного урона'], ['swift', 'Против оглушений и замедлений'], ['frostblade', 'Чтобы цель не ушла']],
-  marks: [['tempest', 'Больше атак в секунду и крит'], ['bloodfang', 'Криты, которые лечат'], ['gale', 'Скорость атаки и бега'], ['skadi', 'Против лечения и вампиризма: вместо Убийцы титанов'], ['hammer', 'Больше урона с каждой атаки'], ['lastword', 'Если до вас добираются убийцы'], ['ram', 'Чтобы быстрее ломать башни']],
+  marks: [['farsight', 'Бить издалека: дальше башен и чужих стрелков'], ['tempest', 'Больше атак в секунду и крит'], ['bloodfang', 'Криты, которые лечат'], ['gale', 'Скорость атаки и бега'], ['skadi', 'Против лечения и вампиризма: вместо Убийцы титанов'], ['hammer', 'Больше урона с каждой атаки'], ['lastword', 'Если до вас добираются убийцы'], ['ram', 'Чтобы быстрее ломать башни']],
   mage: [['astrolabe', 'Чаще применять умения'], ['hourglass', 'Дешёвое сокращение перезарядки'], ['chalice', 'Лечиться своими умениями'], ['timeless', 'Самая короткая перезарядка в поздней игре'], ['amber', 'Переждать прыжок убийцы'], ['skadi', 'Если у врага сильный лекарь'], ['spring', 'Если не хватает маны'], ['fate', 'Больше взрывного урона'], ['prism', 'Чтобы доставать умениями издалека'], ['lastword', 'Против убийц']],
   support: [['tithe', 'Доход на линии без добивания миньонов'], ['veil', 'Спасти союзника от взрывного урона'], ['censer', 'Против замедлений и обездвиживания'], ['horn', 'Если команда дерётся вместе'], ['push', 'Чтобы уходить от убийц'], ['clock', 'Чаще применять умения']],
   apsin: [['clock', 'Чаще применять умения'], ['fate', 'Больше взрывного урона'], ['cinder', 'Против танков'], ['swift', 'Против оглушений и замедлений']],
@@ -1010,7 +1017,7 @@ const BUILD_ALT = {
   trick: [['staff', 'Сборка в урон: вместо Покрова тумана'], ['crown', 'Сборка в урон: вместо Венца хранителя'], ['fate', 'Сборка в урон: криты карт'], ['tithe', 'Доход на линии без добивания миньонов'], ['push', 'Если вас убивают первой']],
   hooker: [['spike', 'Против стрелков'], ['lastword', 'Если вас убивают первым'], ['swift', 'Против оглушений и замедлений']],
   guard: [['spike', 'Против стрелков'], ['lastword', 'Если вас убивают первым'], ['tithe', 'Доход на линии без добивания миньонов'], ['reliquary', 'Если в команде нет лекаря'], ['aegis', 'Больше защиты и ускорения умений']],
-  duel: [['tempest', 'Больше атак в секунду и крит'], ['bloodfang', 'Криты, которые лечат'], ['reaver', 'Казнит раненых и платит за убийства'], ['titan', 'Чистый урон вместо Ока стужи'], ['hammer', 'Больше урона с каждой атаки'], ['lastword', 'Если не хватает живучести'], ['swift', 'Против оглушений и замедлений']]
+  duel: [['glaive', 'Доставать тех, кто отходит на шаг'], ['tempest', 'Больше атак в секунду и крит'], ['bloodfang', 'Криты, которые лечат'], ['reaver', 'Казнит раненых и платит за убийства'], ['titan', 'Чистый урон вместо Ока стужи'], ['hammer', 'Больше урона с каждой атаки'], ['lastword', 'Если не хватает живучести'], ['swift', 'Против оглушений и замедлений']]
 };
 // items that suit almost any hero; they are added to every build's situational list unless the build already has them
 const ALT_ALL = [['prism', 'Дальность умений +2.5 — пригодится почти любому'], ['lastword', 'Если вас убивают первым'], ['swift', 'Против оглушений и замедлений'], ['skadi', 'Против лечения и вампиризма'], ['warden', 'Больше здоровья и короче контроль'], ['aegis', 'Защита и ускорение умений']];

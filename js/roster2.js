@@ -77,7 +77,7 @@ HEROES.push(
     stats: ST(730, 98, 330, 40, 52, 3.0, 35, 3.7, 0.66, 8.5, 3.1),
     abilities: [
       {
-        key: 'Q', name: 'Заслон', icon: 'intercept', cd: 11, cost: 55, range: 11, ind: { type: 'ally' }, anim: 'slam', ai: { t: 'shieldAlly' },
+        key: 'Q', name: 'Заслон', icon: 'intercept', cd: 11, numLabels: ['Щит', 'Урон'], cost: 55, range: 11, ind: { type: 'ally' }, anim: 'slam', ai: { t: 'shieldAlly' },
         desc: 'Прыгает к союзному герою: оба получают щит на 3.5 сек, враги в точке приземления отбрасываются и замедляются на 40%. На себя — щит и удар на месте.',
         cast(h, p) {
           const t = p.unit, amt = D(h, 70, 12) + h.maxHp * 0.08; SFX.at('horn', h.x, h.z, 0.45); SFX.at('dash', h.x, h.z, 0.6);
@@ -92,8 +92,8 @@ HEROES.push(
         }
       },
       {
-        key: 'W', name: 'Удар щитом', icon: 'shieldbash', cd: 10, cost: 45, range: 5, ind: { type: 'cone', r: 5, narrow: true }, anim: 'thrust', lock: 0.25, ai: { t: 'cone' },
-        desc: 'Бьёт щитом перед собой: урон и оглушение на 0.9 сек всем в узком конусе.',
+        key: 'W', name: 'Удар щитом', icon: 'shieldbash', cd: 10, cdLv: [12, 11, 10, 9], ccLv: [0.6667, 0.8334, 1, 1.1667], cost: 45, range: 5, ind: { type: 'cone', r: 5, narrow: true }, anim: 'thrust', lock: 0.25, ai: { t: 'cone' },
+        desc: 'Бьёт щитом перед собой: урон и оглушение на 0.6 / 0.75 / 0.9 / 1.05 сек всем в узком конусе. Перезарядка 12 / 11 / 10 / 9 сек.',
         cast(h, p) {
           const dmg = D(h, 60, 9, 0.45), x = h.x + Math.sin(p.dir) * 2.4, z = h.z + Math.cos(p.dir) * 2.4; SFX.at('mace', h.x, h.z, 0.9); SFX.at('impact', h.x, h.z, 0.6);
           FX.slash(h.x, h.z, p.dir, { r: 5.2, color: 0x3d9cff, sweep: 0.9, life: 0.25 }); FX.slash(h.x, h.z, p.dir, { r: 4.2, color: 0xffffff, sweep: 0.7, life: 0.18 });
@@ -159,8 +159,8 @@ HEROES.push(
         }
       },
       {
-        key: 'E', name: 'Паутина', icon: 'web', cd: 13, cost: 60, range: 11, ind: { type: 'circle', r: 4.6 }, ai: { t: 'point', delay: 0.2, trap: true },
-        desc: 'На 4 сек растягивает паутину: враги внутри замедляются на 45% и получают урон дважды в секунду.',
+        key: 'E', name: 'Паутина', icon: 'web', cd: 13, cdLv: [16, 14.5, 13, 11.5], slowLv: [0.6667, 0.8445, 1, 1.1556], cost: 60, range: 11, ind: { type: 'circle', r: 4.6 }, ai: { t: 'point', delay: 0.2, trap: true },
+        desc: 'На 4 сек растягивает паутину: враги внутри замедляются на 30 / 38 / 45 / 52% и получают урон дважды в секунду. Перезарядка 16 / 14.5 / 13 / 11.5 сек.',
         cast(h, p) {
           const dmg = D(h, 11, 2, 0, 0.07), x = p.x, z = p.z; SFX.at('string', x, z, 0.75); SFX.at('hex', x, z, 0.4); castGlow(h, 0xff4dae);
           FX.zone(x, z, 4.6, 0xff4dae, 4, { tex: 'crack', spin: 0.15, op: 0.9 }); FX.zone(x, z, 4.6, 0xffb3dc, 4, { tex: 'ringThin', spin: -0.3, op: 0.7 }); FX.ring(x, z, { r1: 4.8, color: 0xff4dae, life: 0.4, tex: 'shock' });
@@ -649,8 +649,8 @@ HEROES.push(
     onHeroDeath(o) { o.heap++; recalcHero(o); if (o.alive) { FX.heal(o, TOP.c); FX.ring(o.x, o.z, { r0: 3, r1: 0.8, color: TOP.c, life: 0.4, tex: 'ringThin' }); if (o === G.player) FX.text(o.x, o.height + 1.2, o.z, 'утроба +1', '#ffb066', 14); } },
     abilities: [
       {
-        key: 'Q', name: 'Якорь', icon: 'anchor', cd: 12, cost: 60, range: 15, ind: { type: 'line', w: 1.8, fixed: true }, anim: 'thrust', animDur: 0.5, lock: 0.45, ai: { t: 'shot', sp: 30 },
-        desc: 'Бросает якорь на цепи. Первый враг на пути — герой, крип или чудовище — получает чистый урон и притаскивается к Топляку. Якорь летит сквозь стены и деревья.',
+        key: 'Q', name: 'Якорь', icon: 'anchor', cd: 12, cdLv: [15, 13.5, 12, 10.5], cost: 60, range: 15, ind: { type: 'line', w: 1.8, fixed: true }, anim: 'thrust', animDur: 0.5, lock: 0.45, ai: { t: 'shot', sp: 30 },
+        desc: 'Бросает якорь на цепи. Первый враг на пути — герой, крип или чудовище — получает чистый урон и притаскивается к Топляку. Якорь летит сквозь стены и деревья. Перезарядка 15 / 13.5 / 12 / 10.5 сек.',
         cast(h, p) {
           const dmg = D(h, 72, 11, 0.5), dir = p.dir, sx = Math.sin(dir), cz = Math.cos(dir), m = topAnchor(), e = FX.add(m, 40, null), ch = topChain(24), ce = FX.add(ch, 40, null);
           let x = h.x + sx * 1.3, z = h.z + cz * 1.3, left = p.range, out = true, vic = null, hb = null, sp = 0;
@@ -827,7 +827,7 @@ HEROES.push(
         }
       },
       {
-        key: 'W', name: 'Козырная карта', icon: 'trump', cd: 6, cost: 45, range: 10, ind: { type: 'any' }, lock: 0.1, animDur: 0.35, ai: { t: 'trump' },
+        key: 'W', name: 'Козырная карта', icon: 'trump', cd: 6, numLabels: ['Щит союзнику', 'Урон врагу'], cost: 45, range: 10, ind: { type: 'any' }, lock: 0.1, animDur: 0.35, ai: { t: 'trump' },
         desc: 'На союзного героя или себя: щит на 2 сек. На врага: магический урон и замедление на 30% на 1.5 сек.',
         cast(h, p) {
           const t = p.unit, m = kolCardMesh(2.2), y0 = t.height + 3; m.rotation.x = HPI;
@@ -1592,8 +1592,8 @@ HEROES.push(
         }
       },
       {
-        key: 'E', name: 'Толчок духа', icon: 'standleap', cd: 12, cost: 45, range: 8, ind: { type: 'circle', r: 3 }, lock: 0, ai: { t: 'gap', escape: true, rad: 2.5 },
-        desc: 'Астра бьёт в землю под ногами, и Дзина подбрасывает в указанную точку, в том числе через стены. При приземлении — урон и замедление на 35% на 1.5 сек всем врагам рядом.',
+        key: 'E', name: 'Толчок духа', icon: 'standleap', cd: 12, cdLv: [15, 13.5, 12, 10.5], cost: 45, range: 8, ind: { type: 'circle', r: 3 }, lock: 0, ai: { t: 'gap', escape: true, rad: 2.5 },
+        desc: 'Астра бьёт в землю под ногами, и Дзина подбрасывает в указанную точку, в том числе через стены. При приземлении — урон и замедление на 35% на 1.5 сек всем врагам рядом. Перезарядка 15 / 13.5 / 12 / 10.5 сек.',
         cast(h, p) {
           const dmg = D(h, 45, 7.5, 0.45); jinHold(h, h.x, h.z, p.dir, 0.32, 'slam', 0.3); FX.explosion(h.x, h.z, 1.8, JIN.c, { el: 'earth', rock: 0x4a4640, smoke: false }); jinStar(h.x, 0.6, h.z, 1.2); SFX.at('stone', h.x, h.z, 0.6); SFX.at('gust', h.x, h.z, 0.8);
           dashTo(h, p.x, p.z, 28, {
@@ -2337,8 +2337,8 @@ HEROES.push(
         }
       },
       {
-        key: 'W', name: 'Пепелище', icon: 'ashzone', cd: 13, cost: 60, range: 11, ind: { type: 'circle', r: 5.5 }, ai: { t: 'point', rad: 5.5 },
-        desc: 'Засыпает большую область горячим пеплом на 5 сек: враги внутри замедлены на 40% и получают магический урон дважды в секунду.',
+        key: 'W', name: 'Пепелище', icon: 'ashzone', cd: 13, cdLv: [16, 14.5, 13, 11.5], slowLv: [0.7, 0.85, 1, 1.15], cost: 60, range: 11, ind: { type: 'circle', r: 5.5 }, ai: { t: 'point', rad: 5.5 },
+        desc: 'Засыпает большую область горячим пеплом на 5 сек: враги внутри замедлены на 28 / 34 / 40 / 46% и получают магический урон дважды в секунду. Перезарядка 16 / 14.5 / 13 / 11.5 сек.',
         cast(h, p) {
           const R = 5.5, x = p.x, z = p.z, dmg = D(h, 13, 2.3, 0, 0.09); SFX.at('sand', x, z, 0.6); SFX.at('ember', x, z, 0.6); SFX.at('sizzle', x, z, 0.4);
           const disc = new THREE.Mesh(FX.geo.flat, FX.mat('fill', 0x2c2a28, 0.5, false)); disc.position.set(x, 0.07, z); disc.scale.set(R * 2 * RK, 1, R * 2 * RK); disc.renderOrder = 3; FX.add(disc, 5, (k, me, dt, e) => { me.material.opacity = 0.5 * Math.min(1, e.t / 0.3, (5 - e.t) / 0.5); });
@@ -2524,8 +2524,8 @@ HEROES.push(
         }
       },
       {
-        key: 'W', name: 'Нырок', icon: 'meidive', cd: 12, cost: 50, range: 8.5, ind: { type: 'circle', r: 3.6 }, anim: 'slam', animDur: 0.6, lock: 0, ai: { t: 'gap', rad: 3.6, escape: true },
-        desc: 'Прыжок в точку. Приземлившись, Кила вбивает ножницы в землю: физический урон и обморожение — враги в радиусе 3.6 обездвижены на 1 сек, а земля ещё 3 сек замедляет их на 30%.',
+        key: 'W', name: 'Нырок', icon: 'meidive', cd: 12, cdLv: [14, 13, 12, 11], ccLv: [0.7, 0.85, 1, 1.15], cost: 50, range: 8.5, ind: { type: 'circle', r: 3.6 }, anim: 'slam', animDur: 0.6, lock: 0, ai: { t: 'gap', rad: 3.6, escape: true },
+        desc: 'Прыжок в точку. Приземлившись, Кила вбивает ножницы в землю: физический урон и обморожение — враги в радиусе 3.6 обездвижены на 0.7 / 0.85 / 1 / 1.15 сек, а земля ещё 3 сек замедляет их на 30%. Перезарядка 14 / 13 / 12 / 11 сек.',
         cast(h, p) {
           const dmg = D(h, 75, 12, 0.6), R = 3.6; SFX.at('dash', h.x, h.z, 0.7); SFX.at('water', h.x, h.z, 0.5); FX.ring(h.x, h.z, { r1: 2.4, color: MEI.c, life: 0.3, tex: 'shock' }); telegraph(h, p.x, p.z, R, Math.max(0.15, p.dist / 30), MEI.c);
           dashTo(h, p.x, p.z, 30, { fly: true, arc: 3.4, ribbon: MEI.c, trail: u => { if (Math.random() < 0.6) FX.burst(u.x, 1 + (u.yOff || 0), u.z, { n: 1, color: MEI.pale, color2: MEI.deep, speed: [0.2, 1], life: [0.3, 0.6], size: [0.4, 0.05], rad: 0.4 }); },
@@ -2599,10 +2599,11 @@ function linWallGeo() {
 // after a wall falls its cells are given back to the map; whatever else still stands there (another wall, a tower) is blocked again
 function linReblock() { for (const w of G.walls) for (const c of w.pts) NAV.block(c.x, c.z, 1.1, true); for (const u of G.units) if (u.struct && u.alive && u.blockR) NAV.block(u.x, u.z, u.blockR, true); }
 // a wall of jade across the line of the cast: it blocks the way for everyone, throws clear whoever stood where it rose, and breaks when its time is up
+const linWallUp = h => !!(h.linW && G.time < h.linW.until);
 function linWall(h, x, z, dir, dur, dmg) {
   const LEN = 7.5, N = 7, px = Math.cos(dir), pz = -Math.sin(dir), fx = Math.sin(dir), fz = Math.cos(dir), W = { pts: [], until: G.time + dur };
   for (let i = 0; i < N; i++) { const o = (i / (N - 1) - 0.5) * LEN; W.pts.push({ x: x + px * o, z: z + pz * o }); }
-  (G.walls || (G.walls = [])).push(W); for (const c of W.pts) NAV.block(c.x, c.z, 1.1, true);
+  (G.walls || (G.walls = [])).push(W); h.linW = W; for (const c of W.pts) NAV.block(c.x, c.z, 1.1, true);
   for (const u of G.units) {
     if (!u.alive || u.struct || dist(u.x, u.z, x, z) > 45) continue;
     if (!NAV.ok(u.x, u.z) && !u.boss) {
@@ -2613,13 +2614,14 @@ function linWall(h, x, z, dir, dur, dmg) {
   }
   const grp = new THREE.Group(), cr = new THREE.Mesh(linWallGeo(), new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: 0.9, emissive: 0x072a24, shininess: 70, specular: 0x55998a })), gl = new THREE.Mesh(FX.geo.flat, FX.mat('glow', LIN.deep, 0.5));
   cr.userData.own = gl.userData.own = true; gl.scale.set(LEN + 3.5, 1, 5); gl.position.y = 0.1; grp.add(gl, cr); grp.position.set(x, 0, z); grp.rotation.y = dir; grp.renderOrder = 2;
-  FX.add(grp, dur + 0.35, (k, me, dt, en) => { const up = Math.min(1, en.t / 0.22), dn = en.t > dur ? (en.t - dur) / 0.35 : 0; cr.scale.y = Math.max(0.01, (up < 1 ? easeOut(up) * 1.1 : 1 + 0.1 * Math.max(0, 1 - (en.t - 0.22) / 0.15)) * (1 - dn)); cr.material.opacity = 0.88 * (1 - dn * 0.5); gl.material.opacity = 0.5 * up * (1 - dn) * (0.8 + 0.2 * Math.sin(en.t * 4)); });
+  FX.add(grp, dur + 0.35, (k, me, dt, en) => { const up = Math.min(1, en.t / 0.22), dn = G.time > W.until ? Math.min(1, (G.time - W.until) / 0.35) : 0; me.visible = dn < 1; cr.scale.y = Math.max(0.01, (up < 1 ? easeOut(up) * 1.1 : 1 + 0.1 * Math.max(0, 1 - (en.t - 0.22) / 0.15)) * (1 - dn)); cr.material.opacity = 0.88 * (1 - dn * 0.5); gl.material.opacity = 0.5 * up * (1 - dn) * (0.8 + 0.2 * Math.sin(en.t * 4)); });
   SFX.at('stone', x, z, 0.9); SFX.at('chime', x, z, 0.5); SFX.at('rubble', x, z, 0.5); FX.shake(0.3); FX.shock(x, z, 6, 0.7, 0.35);
   for (const c of W.pts) { FX.debris(c.x, 0.3, c.z, { glow: true, n: 2, color: 0xbff5e6, speed: [2, 6], up: 7, size: [0.14, 0.34], life: 0.7 }); FX.burst(c.x, 0.4, c.z, { n: 4, color: LIN.pale, color2: LIN.deep, speed: [0.5, 2.5], life: [0.4, 0.9], size: [0.4, 0.05], up: 3, rad: 0.6 }); }
   let acc = 0;
   G.actors.push({ update(dt) {
     if (G.time < W.until) { acc += dt; if (acc > 0.25) { acc = 0; if (FX.near(x, z, 50)) { const c = W.pts[(Math.random() * N) | 0]; FX.sparks(c.x, rand(0.5, 3), c.z, { n: 1, color: LIN.pale, color2: LIN.c, speed: [0.2, 1], life: [0.4, 0.8], up: 2, grav: -1, w: 0.07, stretch: 0.05 }); } } return true; }
     const i = G.walls.indexOf(W); if (i >= 0) G.walls.splice(i, 1); for (const c of W.pts) NAV.block(c.x, c.z, 1.1, false); linReblock();
+    if (h.linW === W) { h.linW = null; h.cd[0] = Math.max(h.cd[0], (h.linCdT || 0) - G.time); }   // the cooldown has been running since the wall rose
     SFX.at('shatter', x, z, 0.7); SFX.at('rubble', x, z, 0.6); for (const c of W.pts) { FX.debris(c.x, 1.4, c.z, { glow: true, n: 4, color: 0xbff5e6, speed: [2, 7], up: 6, size: [0.16, 0.42], life: 0.8 }); FX.burst(c.x, 1.5, c.z, { n: 5, color: LIN.pale, color2: LIN.deep, speed: [0.5, 3], life: [0.4, 0.9], size: [0.5, 0.05], up: 1, rad: 0.7 }); }
     return false;
   } });
@@ -2750,13 +2752,17 @@ HEROES.push(
     },
     abilities: [
       {
-        key: 'Q', name: 'Нефритовая стена', icon: 'linwall', cd: 16, cost: 60, range: 9, ind: { type: 'wall', len: 7.5 }, anim: 'slam', animDur: 0.5, lock: 0.2, ai: { t: 'wall' },
-        desc: 'Поднимает из земли стену нефрита длиной 7.5 поперёк направления на 4 / 4.5 / 5 / 5.5 сек. Пройти сквозь неё не может никто — ни враги, ни свои, ни миньоны. Тех, кто стоял на её месте, отбрасывает; враги при этом получают магический урон и замедление на 30% на 1.5 сек.',
-        cast(h, p) { const lv = Math.max(1, h.al[0]); telegraph(h, p.x, p.z, 1.6, 0.18, LIN.c); SFX.at('spirit', h.x, h.z, 0.7); const dmg = D(h, 50, 9, 0, 0.4), dir = p.dir, x = p.x, z = p.z; after(0.18, () => linWall(h, x, z, dir, 3.5 + 0.5 * lv, dmg)); }
+        key: 'Q', name: 'Нефритовая стена', icon: 'linwall', cd: 14, cdLv: [18, 16, 14, 12], cost: 60, range: 9, ind: { type: 'wall', len: 7.5 }, anim: 'slam', animDur: 0.5, lock: 0.2, ai: { t: 'wall' }, free: linWallUp, active: linWallUp, numLabels: ['Урон тем, кого стена подняла'],
+        desc: 'Поднимает из земли стену нефрита длиной 7.5 поперёк направления на 4 / 4.5 / 5 / 5.5 сек. Пройти сквозь неё не может никто — ни враги, ни свои, ни миньоны. Тех, кто стоял на её месте, отбрасывает; враги при этом получают магический урон и замедление на 30% на 1.5 сек. <b>Повторное нажатие, пока стена стоит, — обрушить её раньше срока.</b> Перезарядка 18 / 16 / 14 / 12 сек и идёт с момента, когда стена поднялась.',
+        cast(h, p) {
+          if (linWallUp(h)) { if (h.ai) return false; h.linW.until = G.time; SFX.at('shatter', h.x, h.z, 0.4); return { cd: Math.max(0.3, (h.linCdT || 0) - G.time) }; }   // a second press: the wall comes down at once
+          const lv = Math.max(1, h.al[0]); telegraph(h, p.x, p.z, 1.6, 0.18, LIN.c); SFX.at('spirit', h.x, h.z, 0.7); const dmg = D(h, 50, 9, 0, 0.4), dir = p.dir, x = p.x, z = p.z; h.linCdT = G.time + abCd(h, 0) * 100 / (100 + h.haste);
+          after(0.18, () => linWall(h, x, z, dir, 3.5 + 0.5 * lv, dmg)); return { cd: 0.7 };   // while the wall stands the key is free for the second press; the real cooldown is put back when it falls
+        }
       },
       {
-        key: 'W', name: 'Вяжущая сфера', icon: 'linslow', cd: 12, cost: 55, range: 11, ind: { type: 'circle', r: 4.5 }, lock: 0.2, ai: { t: 'point', rad: 4.5, delay: 0.4, trap: true },
-        desc: 'Бросает сферу, которая разбивается о землю и на 5 сек покрывает её нефритовой коркой в радиусе 4.5: враги внутри замедлены на 50% и получают магический урон дважды в секунду.',
+        key: 'W', name: 'Вяжущая сфера', icon: 'linslow', cd: 12, cdLv: [14, 13, 12, 11], slowLv: [0.7, 0.84, 1, 1.16], cost: 55, range: 11, ind: { type: 'circle', r: 4.5 }, lock: 0.2, ai: { t: 'point', rad: 4.5, delay: 0.4, trap: true },
+        desc: 'Бросает сферу, которая разбивается о землю и на 5 сек покрывает её нефритовой коркой в радиусе 4.5: враги внутри замедлены на 35 / 42 / 50 / 58% и получают магический урон дважды в секунду. Перезарядка 14 / 13 / 12 / 11 сек.',
         cast(h, p) {
           const x = p.x, z = p.z, R = 4.5, T = Math.max(0.25, p.dist / 26), tick = D(h, 10, 1.8, 0, 0.07), x0 = h.x, z0 = h.z; SFX.at('arcane', x0, z0, 0.6); SFX.at('whoosh', x0, z0, 0.4); telegraph(h, x, z, R, T, LIN.c);
           if (FX.near(x, z, 60)) { const m = FX.projMesh('orb', LIN.c, 1.1), rib = FX.ribbon(LIN.c, 0.9, 12); FX.add(m, T, (k, me) => { me.position.set(lerp(x0, x, k), 1.5 + Math.sin(Math.PI * k) * 3.2, lerp(z0, z, k)); rib.add(me.position.x, me.position.y, me.position.z); if (k > 0.95) rib.end(); }); }
@@ -2769,7 +2775,7 @@ HEROES.push(
         }
       },
       {
-        key: 'E', name: 'Целебная сфера', icon: 'linheal', cd: 9, cost: 60, range: 9, ind: { type: 'ally' }, lock: 0.15, ai: { t: 'healAlly' }, noCue: true,
+        key: 'E', name: 'Целебная сфера', icon: 'linheal', cd: 9, numLabels: ['Лечение за 5 сек'], cost: 60, range: 9, ind: { type: 'ally' }, lock: 0.15, ai: { t: 'healAlly' }, noCue: true,
         desc: 'Отпускает сферу к союзному герою: 5 сек она восстанавливает ему здоровье. На себя (если не навестись на союзника) действует на 70%. Треть лечения приходит сразу.',
         cast(h, p) {
           const a = p.unit || h, total = D(h, 110, 22, 0, 0.8) * (a === h ? 0.7 : 1), each = total / 6; SFX.at('spirit', h.x, h.z, 0.6);
@@ -2814,7 +2820,7 @@ HEROES.push(
     },
     abilities: [
       {
-        key: 'Q', name: 'Давай-давай!', icon: 'kwpump', cd: 10, cost: 45, range: 9, ind: { type: 'ally' }, anim: 'point', animDur: 0.5, lock: 0.15, ai: { t: 'pump' }, noCue: true,
+        key: 'Q', name: 'Давай-давай!', icon: 'kwpump', cd: 10, numLabels: ['Прибавка к атаке'], cost: 45, range: 9, ind: { type: 'ally' }, anim: 'point', animDur: 0.5, lock: 0.15, ai: { t: 'pump' }, noCue: true,
         desc: 'Кваме заряжает союзного героя (или себя) на 6 сек: +35 / 50 / 65 / 80% скорости атаки, сила атаки выше, +15% скорости передвижения. Если заряжен союзник, половину прибавки к скорости атаки получает и сам Кваме.',
         cast(h, p) {
           const a = p.unit || h, lv = Math.max(1, h.al[0]), as = 0.2 + 0.15 * lv, ad = D(h, 12, 3.2, 0.1);
@@ -3151,7 +3157,7 @@ HEROES.push(
         }
       },
       {
-        key: 'W', name: 'Перекур', icon: 'akismoke', cd: 15, cost: 40, range: 0, ind: { type: 'self', r: 1.5 }, anim: 'smoke', animDur: 0.8, lock: 0.1, ai: { t: 'shield' }, noCue: true,
+        key: 'W', name: 'Перекур', icon: 'akismoke', cd: 15, numLabels: ['Лечение за 4 сек'], cost: 40, range: 0, ind: { type: 'self', r: 1.5 }, anim: 'smoke', animDur: 0.8, lock: 0.1, ai: { t: 'shield' }, noCue: true,
         desc: 'Акито закуривает. 4 сек он восстанавливает здоровье — немного плюс 6% от максимума — и двигается на 10% быстрее. Сигарета дымит у него в зубах, пока действует.',
         cast(h) {
           const total = D(h, 55, 15, 0.25) + h.maxHp * 0.06, per = total / 8; h.smokeT = G.time + 4;

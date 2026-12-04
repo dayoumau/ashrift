@@ -588,23 +588,27 @@ const UI = {
    the source of ability.cast (and, if there is nothing there, of the helpers it calls) is searched for D(…) calls. The name of the variable the result is stored in
    says what the number is (a shield, a heal — anything else is taken for damage). Shown in the menu as a formula and in a match (with Alt held) as real numbers. */
 const _abRe = /(?:([A-Za-z_]\w*)\s*=\s*)?\bD\(\s*[A-Za-z_]\w*\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?(?:,\s*([\d.]+)\s*)?\)/g;
-function abScan(src, out) { let m; _abRe.lastIndex = 0; while ((m = _abRe.exec(src))) { const e = { v: (m[1] || '').toLowerCase(), base: +m[2], per: +m[3], ad: +(m[4] || 0), ap: +(m[5] || 0) }; if (!out.some(o => o.base === e.base && o.per === e.per && o.ad === e.ad && o.ap === e.ap)) out.push(e); } }
+function abScan(src, out) { let m; _abRe.lastIndex = 0; while ((m = _abRe.exec(src))) {
+  // what the number is for: a value stored under a name and then handed to shield() / heal() as the amount, or written straight into such a call
+  const v = m[1] || '', pre = src.slice(Math.max(0, m.index - 60), m.index), arg = v ? '\\(\\s*[\\w.]+\\s*,\\s*[\\w.]+\\s*,\\s*' + v + '\\s*[,)/]' : '';
+  const use = v ? (new RegExp('\\bshield' + arg).test(src) ? 'sh' : (new RegExp('\\bheal' + arg).test(src) ? 'hl' : '')) : (/\bshield\(\s*[\w.]+\s*,\s*[\w.]+\s*,\s*$/.test(pre) ? 'sh' : (/\bheal\(\s*[\w.]+\s*,\s*[\w.]+\s*,\s*$/.test(pre) ? 'hl' : ''));
+  const e = { v: v.toLowerCase(), use, base: +m[2], per: +m[3], ad: +(m[4] || 0), ap: +(m[5] || 0) }; if (!out.some(o => o.base === e.base && o.per === e.per && o.ad === e.ad && o.ap === e.ap)) out.push(e); } }
 function abNums(ab) {
   if (ab._nums) return ab._nums; const out = [], src = ab.cast ? String(ab.cast) : ''; abScan(src, out); for (const n of ab.numsFrom || []) if (typeof window[n] === 'function') abScan(String(window[n]), out);   // numsFrom: functions where the ability keeps its numbers when its own cast does not
   if (!out.length) { const seen = new Set(), re = /\b([a-z][A-Za-z0-9_]{3,})\s*\(/g; let m; while ((m = re.exec(src)) && seen.size < 6) { const fn = window[m[1]]; if (typeof fn !== 'function' || seen.has(m[1])) continue; seen.add(m[1]); abScan(String(fn), out); } }
   // a number stored under a telling name is a shield or a heal; the first nameless one is the ability's damage, any further nameless ones are «the strength of an effect»
-  out.forEach((e, k) => { e.label = /^(sh|shield|cs|gs|sb|ward|bar)/.test(e.v) ? 'Щит' : (/heal|^hl|mend|regen|^cure/.test(e.v) ? 'Лечение' : (!e.v && k > 0 ? 'Сила эффекта' : 'Урон')); });
+  out.forEach((e, k) => { e.label = ab.numLabels && ab.numLabels[k] ? ab.numLabels[k] : e.use === 'sh' || /^(sh|shield|cs|gs|sb|ward|bar)/.test(e.v) ? 'Щит' : (e.use === 'hl' || /heal|^hl|mend|regen|^cure/.test(e.v) ? 'Лечение' : (!e.v && k > 0 ? 'Сила эффекта' : 'Урон')); });
   return (ab._nums = out.slice(0, 5));
 }
 // «6 / 8 / 10 / 12» in a description is a value per ability level: the current one is lit
 function abDescLv(desc, lv, mx) { if (!lv) return desc; return desc.replace(/\d+(?:\.\d+)?(?: \/ \d+(?:\.\d+)?)+/g, m => { const p = m.split(' / '); if (p.length !== mx) return m; p[lv - 1] = '<b style="color:#ecc56f">' + p[lv - 1] + '</b>'; return p.join(' / '); }); }
 function abNumsHTML(ab, i, P) {
-  const L = abNums(ab); if (!L.length) return ''; const mx = abMax(i), lv = P ? P.al[i] : 0, eff = k => (i === 3 ? 6 + (k - 1) * 4.5 : 1 + (k - 1) * 14 / 3), K = P ? (DMG_K[P.def.id] || 1) : 1, cnt = {};
+  const L = abNums(ab); if (!L.length && !ab.cdLv) return ''; const mx = abMax(i), lv = P ? P.al[i] : 0, eff = k => (i === 3 ? 6 + (k - 1) * 4.5 : 1 + (k - 1) * 14 / 3), K = P ? (DMG_K[P.def.id] || 1) : 1, cnt = {};
   const rows = L.map(e => {
     cnt[e.label] = (cnt[e.label] || 0) + 1; const name = e.label + (cnt[e.label] > 1 ? ' ' + cnt[e.label] : ''), vals = [];
     for (let k = 1; k <= mx; k++) { const v = Math.round((e.base + e.per * (eff(k) - 1) + (P ? (e.ad * P.ad + e.ap * P.ap) * abRk(i, k) : 0)) * (P && e.label !== 'Щит' && e.label !== 'Лечение' ? K : 1)); vals.push(P && k === lv ? '<b style="color:#ecc56f">' + v + '</b>' : String(v)); }
     const pc = r => { const a = []; for (let k = 1; k <= mx; k++) a.push(Math.round(r * abRk(i, k) * 100)); return a.join(' / ') + '%'; }, sc = [e.ad ? pc(e.ad) + ' атаки' : '', e.ap ? pc(e.ap) + ' силы умений' : ''].filter(Boolean).join(' и ');
     return '<div style="display:flex;gap:8px;font-size:12px;line-height:1.5"><i style="color:#8fb0d8;font-style:normal;min-width:74px">' + name + '</i><span class="num">' + vals.join(' / ') + (sc ? ' <small style="color:#8b94a4">' + (P ? '(уже с долей: ' + sc + ')' : '+ ' + sc) + '</small>' : '') + '</span></div>';
   }).join('');
-  return '<div style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.1)"><small style="display:block;color:#8b94a4;margin-bottom:2px">По уровням умения' + (P ? ' · с вашими атакой и силой умений, до защиты цели' : '') + '</small>' + rows + '</div>';
+  return '<div style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.1)"><small style="display:block;color:#8b94a4;margin-bottom:2px">По уровням умения' + (P ? ' · с вашими атакой и силой умений, до защиты цели' : '') + '</small>' + (ab.cdLv ? '<div style="display:flex;gap:8px;font-size:12px;line-height:1.5"><i style="color:#8fb0d8;font-style:normal;min-width:74px">Перезарядка</i><span class="num">' + ab.cdLv.map((v, k) => P && k + 1 === lv ? '<b style="color:#ecc56f">' + v + '</b>' : v).join(' / ') + ' сек</span></div>' : '') + rows + '</div>';
 }

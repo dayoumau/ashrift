@@ -12,7 +12,7 @@ function razHate(h, n) { h.rzHate = clamp((h.rzHate || 0) + n, 0, RAZ_MAX); }
 function razEmbers(x, y, z, n, rad) { if (FX.near(x, z, 50)) FX.sparks(x, y, z, { n, color: RAZ.hot, color2: RAZ.c, speed: [0.5, 2.5], life: [0.4, 0.9], up: 3, grav: -2, drag: 1, rad: rad || 0.6, w: 0.07, stretch: 0.05 }); }
 /* ----- Q: the spear ----- */
 function razSpear(h, dir, dmg) {
-  const R = 13 + (h.castRange || 0), rig = h.rig, x0 = h.x, z0 = h.z; rig.handR.visible = false;   // the distance is counted from where he stood to where the enemy stands after(0.75, () => { rig.handR.visible = true; });
+  const R = 13 + (h.castRange || 0), rig = h.rig, x0 = h.x, z0 = h.z; rig.handR.visible = false; after(0.75, () => { rig.handR.visible = true; });   // the distance is counted from where he stood to where the enemy stands
   SFX.at('whoosh', h.x, h.z, 0.7); SFX.at('spear', h.x, h.z, 0.6);
   let n = 0;
   shot(h, { dir, speed: 34, range: 13, w: 0.9, color: RAZ.c, size: 2.1, mesh: 'arrow', ribbon: 0.7, y: 1.45,
@@ -164,5 +164,8 @@ Object.assign(GLYPH, {
   astrolabe(T) { T.A(0, 0, 20, 0, 6.29, 4); T.A(0, 0, 11, 0, 6.29, 2.5); T.S(3, 0, -25, 0, 25); T.S(3, -25, 0, 25, 0); T.C(0, 0, 4.5); T.hi(() => T.S(2.5, -12, -15, 13, 14)); },
   timeless(T) { T.A(0, 0, 21, 0.7, 5.6, 5); T.S(4, 0, 0, 0, -13); T.S(4, 0, 0, 10, 6); T.C(0, 0, 3.5); T.al(0.55, () => { T.C(17, -13, 3.5); T.C(22, -4, 2.5); }); },
   chalice(T) { T.P(-17, -20, 17, -20, 8, 0, -8, 0); T.S(4, 0, 0, 0, 16); T.S(5, -11, 19, 11, 19); T.cut(() => T.drop(0, -10, 0.55)); },
+  // item glyphs, v0.77: a glaive (a long shaft with a curved blade); a spyglass with a range mark
+  glaive(T) { T.S(4.5, -22, 24, 8, -6); T.P(4, -10, 12, -27, 23, -22, 16, -4); T.cut(() => T.C(14, -17, 2.6)); T.al(0.55, () => { T.S(2.5, -24, 8, -14, -2); T.S(2.5, -8, 26, 2, 14); }); },
+  farsight(T) { T.O(6, -6, 14, 3.5); T.S(2.5, 6, -25, 6, -13); T.S(2.5, 6, 1, 6, 13); T.S(2.5, -13, -6, -1, -6); T.S(2.5, 13, -6, 25, -6); T.C(6, -6, 2.6); T.S(5.5, -6, 6, -22, 22); },
   amber(T) { T.drop(0, 4, 2); T.cut(() => { T.C(0, 8, 4.5); T.S(2, -6, 2, 6, 14); T.S(2, 6, 2, -6, 14); }); T.hi(() => T.A(0, 4, 14, 3.4, 4.3, 2)); }
 });

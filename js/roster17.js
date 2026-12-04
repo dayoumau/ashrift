@@ -149,7 +149,7 @@ HEROES.push(
     },
     abilities: [
       {
-        key: 'Q', name: 'Огненное колесо', icon: 'rxwheel', cd: 8, cost: 50, range: 10, ind: { type: 'line', w: 2, fixed: true }, anim: 'toss', animDur: 0.4, lock: 0.2, ai: { t: 'shot', sp: 24, farm: true },
+        key: 'Q', name: 'Огненное колесо', icon: 'rxwheel', cd: 8, numLabels: ['Урон', 'Щит'], cost: 50, range: 10, ind: { type: 'line', w: 2, fixed: true }, anim: 'toss', animDur: 0.4, lock: 0.2, ai: { t: 'shot', sp: 24, farm: true },
         desc: 'Рокса пускает колесо-щит катиться вперёд (до 10). Оно оставляет огненный след, на обратном пути возвращается к ней и задевает врагов ещё раз. Каждый задетый враг получает физический урон (на обратном пути половину) и замедляется на 30% на 1.2 сек. Поймав колесо, Рокса получает щит на 2.5 сек.',
         cast(h, p) {
           rxRoll(h, p.dir, D(h, 70, 20, 0.6, 0), D(h, 30, 10, 0, 0) + h.maxHp * 0.04);
@@ -158,7 +158,7 @@ HEROES.push(
         }
       },
       {
-        key: 'W', name: 'Парирование', icon: 'rxparry', cd: 12, cost: 50, range: 0, ind: { type: 'self', r: 7 }, anim: 'flex', animDur: 0.5, lock: 0.1, ai: { t: 'parry' }, noCue: true,
+        key: 'W', name: 'Парирование', icon: 'rxparry', cd: 12, numLabels: ['Щит', 'Ответный урон'], cost: 50, range: 0, ind: { type: 'self', r: 7 }, anim: 'flex', animDur: 0.5, lock: 0.1, ai: { t: 'parry' }, noCue: true,
         desc: 'Рокса на 1.2 сек поднимает щит и получает на 60% меньше урона. Первый удар врага за это время она блокирует полностью и отвечает: атакующий (до 8) получает физический урон и оглушается на 1 сек, а «Броня банды» — щит Роксе и союзным героям в радиусе 7. Если удара не было, перезарядка — 4 сек.',
         cast(h) {
           h.rxParry = { until: G.time + 1.2, done: false, cs: D(h, 60, 18, 0, 0) + h.maxHp * 0.06, ctr: D(h, 60, 15, 0.5, 0) };
@@ -179,8 +179,8 @@ HEROES.push(
         }
       },
       {
-        key: 'E', name: 'Сбить с ног', icon: 'rxbash', cd: 11, cost: 55, range: 4.2, ind: { type: 'cone', r: 4.2 }, anim: 'thrust', animDur: 0.4, lock: 0.3, ai: { t: 'cone' },
-        desc: 'Рокса делает шаг вперёд и бьёт колесом-щитом. Враги перед ней (до 4.2) получают физический урон, отлетают назад и 3 сек наносят на 20% меньше урона.',
+        key: 'E', name: 'Сбить с ног', icon: 'rxbash', cd: 11, cdLv: [13, 12, 11, 10], cost: 55, range: 4.2, ind: { type: 'cone', r: 4.2 }, anim: 'thrust', animDur: 0.4, lock: 0.3, ai: { t: 'cone' },
+        desc: 'Рокса делает шаг вперёд и бьёт колесом-щитом. Враги перед ней (до 4.2) получают физический урон, отлетают назад и 3 сек наносят на 20% меньше урона. Перезарядка 13 / 12 / 11 / 10 сек.',
         cast(h, p) {
           const dir = p.dir, dmg = D(h, 55, 16, 0.7, 0) + h.maxHp * 0.03;
           dashTo(h, h.x + Math.sin(dir) * 1.6, h.z + Math.cos(dir) * 1.6, 22, { ribbon: false, onEnd: u => rxBash(u, dir, dmg) });
