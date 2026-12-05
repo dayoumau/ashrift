@@ -285,7 +285,7 @@ function bindInput(cv) {
     if (G.state !== 'play') return;
     const act = KEYMAP[c]; if (act && !(e.target && e.target.tagName === 'INPUT')) e.preventDefault();
     if (UI.noteOpen) { if (c === 'Escape') { UI.closeNote(); return; } const n = /^(Digit|Numpad)([1-5])$/.exec(c); if (n) { if (!e.repeat) UI.pickNote(+n[2] - 1); return; } }
-    if (c === 'Escape') { if (UI.shopOpen) UI.toggleShop(false); else if (G.aim >= 0) G.aim = -1; else togglePause(); return; }
+    if (c === 'Escape') { if (PING.open) PING.cancel(); else if (UI.shopOpen) UI.toggleShop(false); else if (G.aim >= 0) G.aim = -1; else togglePause(); return; }
     // number keys 1-6 use the item in that inventory slot (unless the player has bound the key to something else)
     const dn = /^Digit([1-6])$/.exec(c); if (dn && !act && !e.shiftKey) { if (!e.repeat) UI.useItem(+dn[1] - 1); return; }
     if (e.shiftKey && AB[act] !== undefined) { if (!e.repeat) learnAbility(AB[act]); return; }   // Shift + ability key spends a skill point

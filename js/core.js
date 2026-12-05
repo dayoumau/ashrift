@@ -24,7 +24,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.fl
    Saved per browser; the game works the same if storage is unavailable */
 const BIND_DEF = { q: 'KeyQ', w: 'KeyW', e: 'KeyE', r: 'KeyR', recall: 'KeyB', shop: 'KeyP', stop: 'KeyS', grab: 'Mouse1', pan: 'KeyC', center: 'Space', lock: 'KeyY', score: 'Tab', ping: 'AltLeft', ask: 'KeyG', swap: 'KeyD', help: 'F1' };
 const BIND_LIST = [['q', 'Первая способность'], ['w', 'Вторая способность'], ['e', 'Третья способность'], ['r', 'Ультимейт'], ['recall', 'Возврат на базу'], ['shop', 'Магазин'], ['stop', 'Остановиться'],
-  ['grab', 'Тащить камеру (зажать)'], ['pan', 'Камера идёт за курсором (зажать)'], ['center', 'Камера к герою'], ['lock', 'Свободная / привязанная камера'], ['score', 'Таблица счёта (зажать)'], ['ping', 'Команды союзникам (зажать)'], ['ask', 'Метка «?» (просто знак вопроса)'], ['swap', 'Смена брата и сестры (Тэн и Хаку)'], ['help', 'Показать / скрыть подсказку']];
+  ['grab', 'Тащить камеру (зажать)'], ['pan', 'Камера идёт за курсором (зажать)'], ['center', 'Камера к герою'], ['lock', 'Свободная / привязанная камера'], ['score', 'Таблица счёта (зажать)'], ['ping', 'Колесо сигналов (зажать) / метка (нажать)'], ['ask', 'Метка «?» (просто знак вопроса)'], ['swap', 'Смена брата и сестры (Тэн и Хаку)'], ['help', 'Показать / скрыть подсказку']];
 const BINDS = Object.assign({}, BIND_DEF), KEYMAP = {};
 function mapBinds() { for (const k in KEYMAP) delete KEYMAP[k]; for (const a in BINDS) KEYMAP[BINDS[a]] = a; }
 function loadBinds() { try { const s = JSON.parse(localStorage.getItem('ashrift.binds') || 'null'); if (s) for (const a in BIND_DEF) if (typeof s[a] === 'string' && s[a]) BINDS[a] = s[a]; } catch (e) { } mapBinds(); }
@@ -101,7 +101,7 @@ const GFX_LIST = [
 ];
 // game options shown in their own block of the settings (stored with the graphics settings)
 const OPT_LIST = [['autoatk', 'Автоатака', [[1, 'Вкл'], [0, 'Выкл']], 'Герой сам бьёт ближайшего врага в пределах досягаемости, пока стоит без приказа. Выключите — и он атакует только по вашей команде (ПКМ по врагу)'],
-  ['pingDef', 'Метка по нажатию Alt', [['auto', 'По ситуации'], ['look', 'Внимание'], ['attack', 'Атаковать'], ['gather', 'Собраться'], ['help', 'Ко мне'], ['danger', 'Осторожно'], ['retreat', 'Назад']], 'Короткое нажатие сразу ставит эту метку («По ситуации»: враг под курсором — атаковать, своя башня — защищать, иначе «Внимание»). Зажмите — колесо всех команд, в нём ПКМ делает команду стандартной']];
+  ['pingDef', 'Метка по короткому нажатию', [['auto', 'По ситуации'], ['look', 'Внимание'], ['attack', 'Атаковать'], ['gather', 'Собраться'], ['help', 'Ко мне'], ['danger', 'Осторожно'], ['retreat', 'Назад']], 'Короткое нажатие сразу ставит эту метку («По ситуации»: враг под курсором — атаковать, своя башня — защищать, иначе «Внимание»). Зажмите — колесо всех команд, в нём ПКМ делает команду стандартной']];
 const GFX = Object.assign({}, GFX_DEF);
 function loadGfx() { try { const s = JSON.parse(localStorage.getItem('ashrift.gfx') || 'null'); if (s) for (const k in GFX_DEF) if (typeof s[k] === typeof GFX_DEF[k]) GFX[k] = s[k]; const v = +localStorage.getItem('ashrift.vol'); if (v >= 0 && localStorage.getItem('ashrift.vol') !== null) SFX.vol = clamp(v, 0, 1); } catch (e) { } }
 function saveGfx() { try { localStorage.setItem('ashrift.gfx', JSON.stringify(GFX)); localStorage.setItem('ashrift.vol', String(SFX.vol)); } catch (e) { } if (typeof SAVE !== 'undefined') SAVE.touch(); }

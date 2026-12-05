@@ -28,7 +28,7 @@ const PING = {
   // the wheel: built once, shown at the cursor
   build() {
     if ($('pingw')) return; const w = document.createElement('div'); w.id = 'pingw'; w.hidden = true;
-    w.innerHTML = PING_WHEEL.map((k, i) => { const a = i / 8 * TAU - HPI, R = 92; return `<div class="pw-s" data-i="${i}" style="left:${Math.cos(a) * R}px;top:${Math.sin(a) * R}px;--pc:${PING_T[k].c}">${this.svg(k)}<span>${PING_T[k].n}</span></div>`; }).join('') + '<div class="pw-c"><b></b><small></small></div><div class="pw-h">отпустите или ЛКМ — отправить · ПКМ — сделать стандартной</div>';
+    w.innerHTML = PING_WHEEL.map((k, i) => { const a = i / 8 * TAU - HPI, R = 92; return `<div class="pw-s" data-i="${i}" style="left:${Math.cos(a) * R}px;top:${Math.sin(a) * R}px;--pc:${PING_T[k].c}">${this.svg(k)}<span>${PING_T[k].n}</span></div>`; }).join('') + '<div class="pw-c"><b></b><small></small></div><div class="pw-h">отпустите или ЛКМ — отправить · ПКМ — сделать стандартной<br>в центре или Esc — закрыть без сигнала</div>';
     document.body.appendChild(w);
   },
   // A short tap of the key sends the default call at once (GFX.pingDef: 'auto' — by what is under the cursor — or one fixed call);
@@ -56,14 +56,15 @@ const PING = {
     if (!this.shown) { if (d > 16) this.show(); return; }
     this.sel = d < 24 ? -1 : (Math.round(((Math.atan2(dy, dx) + HPI) / TAU) * 8) % 8 + 8) % 8;
     const w = $('pingw'); for (const s of w.querySelectorAll('.pw-s')) s.classList.toggle('on', +s.dataset.i === this.sel);
-    const k = this.sel < 0 ? this.def() : PING_WHEEL[this.sel], c = w.querySelector('.pw-c'); c.querySelector('b').textContent = PING_T[k].n;
-    c.querySelector('small').textContent = this.sel < 0 ? (this.unit ? this.unit.name : 'стандартная') : (this.unit && k === 'attack' ? this.unit.name : (PING_WHEEL[this.sel] === GFX.pingDef ? '★ стандартная' : 'ПКМ — стандартная')); c.style.setProperty('--pc', PING_T[k].c);
+    const c = w.querySelector('.pw-c'); if (this.sel < 0) { c.querySelector('b').textContent = 'Закрыть'; c.querySelector('small').textContent = 'без сигнала'; c.style.setProperty('--pc', '#a7afbd'); return; }
+    const k = PING_WHEEL[this.sel]; c.querySelector('b').textContent = PING_T[k].n;
+    c.querySelector('small').textContent = this.unit && k === 'attack' ? this.unit.name : (k === GFX.pingDef ? '★ стандартная' : 'ПКМ — стандартная'); c.style.setProperty('--pc', PING_T[k].c);
   },
   // a mouse button while the wheel is open: left sends what is pointed at, right makes it the default call (the wheel stays open)
   click(b) {
     if (!this.shown) { if (b === 0) { this.end(); return true; } return false; }
     if (b === 0) { this.end(); return true; }
-    if (b === 2) { if (this.sel >= 0) { const k = PING_WHEEL[this.sel]; setGfx('pingDef', GFX.pingDef === k ? 'auto' : k); if (UI.syncGfx) UI.syncGfx(); SFX.play('ui'); UI.msg(GFX.pingDef === 'auto' ? 'Короткое нажатие: метка по ситуации' : 'Короткое нажатие теперь: «' + PING_T[k].n + '»'); for (const s of $('pingw').querySelectorAll('.pw-s')) s.classList.toggle('def', PING_WHEEL[+s.dataset.i] === GFX.pingDef); this.hover(); } return true; }
+    if (b === 2) { if (this.sel >= 0) { const k = PING_WHEEL[this.sel]; setGfx('pingDef', GFX.pingDef === k ? 'auto' : k); if (UI.syncGfx) UI.syncGfx(); SFX.play('ui'); UI.msg(GFX.pingDef === 'auto' ? 'Короткое нажатие: метка по ситуации' : 'Короткое нажатие теперь: «' + PING_T[k].n + '»'); for (const s of $('pingw').querySelectorAll('.pw-s')) s.classList.toggle('def', PING_WHEEL[+s.dataset.i] === GFX.pingDef); this.hover(); } else this.cancel(); return true; }
     return false;
   },
   // the «?» mark: no wheel, no call — a question mark over the spot under the cursor (or over whoever is there, an ally and yourself included)
@@ -76,7 +77,8 @@ const PING = {
   auto() { const u = this.unit, P = G.player; if (u && u.team !== P.team && u.team !== 2) return 'attack'; if (u && u.boss) return 'boss'; if (u && u.struct && u.team === P.team) return 'defend'; return 'look'; },
   cancel() { this.open = false; this.shown = false; clearTimeout(this.tm); if ($('pingw')) $('pingw').hidden = true; },
   end() {
-    if (!this.open) return; const k = this.sel < 0 ? this.def() : PING_WHEEL[this.sel]; this.cancel();
+    if (!this.open) return; if (this.shown && this.sel < 0) { this.cancel(); return; }
+    const k = this.sel < 0 ? this.def() : PING_WHEEL[this.sel]; this.cancel();
     const now = performance.now(); this.last = this.last.filter(t => now - t < 5000); if (this.last.length >= 4) { UI.msg('Не так часто: подождите пару секунд'); SFX.play('deny'); return; }
     this.last.push(now); this.send(G.player, k, this.at.x, this.at.z, k === 'attack' || k === 'defend' || k === 'boss' || k === 'look' ? this.unit : null);
   },
